@@ -883,3 +883,33 @@ label.spunta input { width: 18px; height: 18px; }
 .stato-lettura.in-corso { background: var(--blu-tenue); color: var(--blu); }
 .stato-lettura.ok { background: #FFF6D6; color: #6B5200; }
 .stato-lettura.errore { background: #FDECEC; color: #A32020; }
+
+
+/* ======================================================================
+   9. CARICA BOLLE E CONTROLLO (lezione 11)
+   ====================================================================== */
+
+/* Il riquadro "Bolle da controllare" è un pulsante */
+.card.card-azione { font: inherit; text-align: left; cursor: pointer; display: block; width: 100%; }
+.card.card-azione:hover { background: var(--rosso-tenue); }
+
+/* Trascinando dei file sulla pagina Viaggi */
+#vista-viaggi.trascina-qui { outline: 3px dashed var(--blu); outline-offset: 8px; border-radius: var(--raggio); background: var(--blu-tenue); }
+.suggerimento-trascina { margin: -10px 0 14px; }
+@media (pointer: coarse) { .suggerimento-trascina { display: none; } }
+#avanzamento-bolle { margin: 0 0 14px; }
+
+/* Modulo del viaggio con la bolla accanto (solo su schermi larghi) */
+#dialog-viaggio .anteprima-bolla:empty { display: none; }
+@media (min-width: 1000px) {
+  #dialog-viaggio.con-anteprima { width: min(1280px, 96vw); }
+  #dialog-viaggio.con-anteprima[open] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+  #dialog-viaggio .anteprima-bolla { position: sticky; top: 0; align-self: start; max-height: calc(92vh - 48px); overflow: auto; }
+}
+.anteprima-bolla { background: var(--grigio-tenue); border-radius: var(--raggio); padding: 8px; margin-bottom: 16px; }
+.anteprima-bolla img { display: block; width: 100%; height: auto; cursor: zoom-in; border-radius: 4px; }
+.anteprima-bolla iframe { display: block; width: 100%; height: 80vh; border: 0; background: #fff; }
+@media (max-width: 999px) {
+  .anteprima-bolla img { max-height: 260px; object-fit: contain; }
+  .anteprima-bolla iframe { height: 320px; }
+}

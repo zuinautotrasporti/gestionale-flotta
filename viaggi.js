@@ -47,6 +47,7 @@ function haBolla(v) {
 function passaIlFiltro(v) {
   if (filtroViaggi === 'tutti') return true;
   if (filtroViaggi === 'da-fatturare') return daFatturare(v);
+  if (filtroViaggi === 'da-controllare') return Boolean(v.daControllare);
   return v.stato === filtroViaggi;
 }
 
@@ -67,7 +68,9 @@ function disegnaViaggi() {
   const totaleSospeso = sospesi.reduce((somma, v) => somma + (importoViaggio(v) || 0), 0);
   const tonnellateMese = delMese.reduce((somma, v) => somma + (v.peso || 0), 0);
 
+  const daControllareN = tutti.filter(v => v.daControllare).length;
   document.getElementById('riepilogo-viaggi').innerHTML = `
+    ${daControllareN ? `<button type="button" class="card scaduta card-azione" data-vai-filtro="da-controllare"><strong>${daControllareN}</strong>Bolle da controllare</button>` : ''}
     <div class="card in-corso"><strong>${conta('In viaggio')}</strong>In viaggio</div>
     <div class="card da-inserire"><strong>${conta('Programmato')}</strong>Programmati</div>
     <div class="card ok"><strong>${delMese.filter(v => v.stato === 'Consegnato').length}</strong>Consegnati questo mese</div>
@@ -98,7 +101,7 @@ function disegnaViaggi() {
         <td class="a-capo">${[v.trattore, v.rimorchio].filter(Boolean).map(tg => targaHtml(tg, idDaTarga(tg))).join(' ') || '—'}</td>
         <td>${v.autista ? autistaHtml(v.autista, idAutista) : '—'}</td>
         <td data-ordina="${v.peso ?? ''}">${v.peso != null ? formatoNumero(v.peso, 2) : '—'}</td>
-        <td>${esc(v.ddt) || '—'}${haBolla(v) ? ' <span class="badge ok" title="Bolla allegata">bolla</span>' : ''}</td>
+        <td>${esc(v.ddt) || '—'}${haBolla(v) ? ' <span class="badge ok" title="Bolla allegata">bolla</span>' : ''}${v.daControllare ? ' <span class="badge in-scadenza">da controllare</span>' : ''}</td>
         <td data-ordina="${importo ?? ''}">${euroOVuoto(importo)}</td>
         <td data-ordina="${STATI_VIAGGIO.indexOf(v.stato)}"><span class="badge ${CLASSE_STATO_VIAGGIO[v.stato] || 'inattivo'}">${esc(v.stato)}</span>${fattura}</td>
       </tr>`;
@@ -113,14 +116,21 @@ document.getElementById('tabella-viaggi').addEventListener('click', evento => {
 });
 
 // I pulsanti filtro sopra la tabella (Tutti, Programmati, ..., Da fatturare)
-document.getElementById('filtri-viaggi').addEventListener('click', evento => {
-  const pulsante = evento.target.closest('button[data-filtro]');
-  if (!pulsante) return;
-  filtroViaggi = pulsante.dataset.filtro;
+function scegliFiltroViaggi(filtro) {
+  filtroViaggi = filtro;
   document.querySelectorAll('#filtri-viaggi button').forEach(b =>
-    b.setAttribute('aria-pressed', String(b === pulsante)));
+    b.setAttribute('aria-pressed', String(b.dataset.filtro === filtro)));
   disegnaViaggi();
   dopoDisegno();     // etichette per il telefono, ordinamento e ricerca sulle righe nuove
+}
+document.getElementById('filtri-viaggi').addEventListener('click', evento => {
+  const pulsante = evento.target.closest('button[data-filtro]');
+  if (pulsante) scegliFiltroViaggi(pulsante.dataset.filtro);
+});
+// Il riquadro "Bolle da controllare" porta direttamente al filtro
+document.getElementById('riepilogo-viaggi').addEventListener('click', evento => {
+  const riquadro = evento.target.closest('[data-vai-filtro]');
+  if (riquadro) scegliFiltroViaggi(riquadro.dataset.vaiFiltro);
 });
 
 
@@ -195,6 +205,21 @@ function apriModuloViaggio(viaggio) {
   // Ogni volta che apri la finestra: niente gialli e niente "toccato" rimasti dal viaggio di prima
   [...formViaggio.elements].forEach(campo => { campo.classList.remove('da-controllare'); delete campo.dataset.toccato; });
   statoLettura('');
+  // Un viaggio nato da "Carica bolle": in giallo i campi letti dalla bolla, e i dubbi dell'AI
+  const avviso = document.getElementById('avviso-controllo');
+  avviso.hidden = !v.daControllare;
+  if (v.daControllare) {
+    (v.letti || []).forEach(nome => campi[nome]?.classList.add('da-controllare'));
+    const problemi = avvisiLettura(v);
+    const rimaste = dati.viaggi.filter(x => x.daControllare).length;
+    avviso.textContent = (problemi || 'Letta dalla bolla: controlla i campi in giallo, poi conferma.') +
+      (rimaste > 1 ? ` (${rimaste} bolle da controllare)` : '');
+    avviso.className = 'stato-lettura ' + (problemi ? 'errore' : 'ok');
+  }
+  const altri = dati.viaggi.filter(x => x.daControllare && x !== v).length;
+  document.getElementById('btn-salva-prossima').hidden = !v.daControllare || altri === 0;
+  formViaggio.querySelector('button[type=submit]:not(#btn-salva-prossima)').textContent = v.daControllare ? 'Conferma' : 'Salva';
+  mostraAnteprimaBolla(v);
   mostraImporto();
   sezioneAllegati(document.getElementById('allegati-viaggio'), 'viaggio', v.id);
   dialogViaggio.showModal();
@@ -272,12 +297,19 @@ formViaggio.addEventListener('submit', evento => {
     fatturato: campi.fatturato.checked,
     trattaId: campi.tratta.value || null,
     note: campi.note.value.trim(),
+    daControllare: false,          // l'hai guardato e salvato: non è più "da controllare"
+    letti: [],
   });
   if (viaggioNuovo) dati.viaggi.push(viaggioInModifica);
   viaggioSalvato = true;
   salvaDati();
   aggiornaTutto();
   dialogViaggio.close();
+  // "Conferma e passa alla prossima": apre la prossima bolla da controllare (la più vecchia per prima)
+  if (evento.submitter?.id === 'btn-salva-prossima') {
+    const prossimo = dati.viaggi.filter(x => x.daControllare).sort((a, b) => (a.creato || '').localeCompare(b.creato || ''))[0];
+    if (prossimo) apriModuloViaggio(prossimo);
+  }
 });
 
 // Se chiudi un viaggio NUOVO senza salvarlo, le foto già caricate non devono restare "orfane"
@@ -337,9 +369,9 @@ async function compilaDallaFoto(file, idViaggio) {
     targhe: dati.mezzi.filter(m => m.tipo === 'trattore' || m.tipo === 'rimorchio').map(m => ({ targa: m.targa, tipo: m.tipo })),
     clienti: [...new Set([...dati.viaggi, ...dati.tratte].map(x => x.cliente).filter(Boolean))],
   };
-  let letti;
+  let letti, metodo, avviso;
   try {
-    ({ dati: letti } = await leggiBolla(file, contesto, testo => statoLettura(testo, 'in-corso')));
+    ({ dati: letti, metodo, avviso } = await leggiBolla(file, contesto, testo => statoLettura(testo, 'in-corso')));
   } catch (errore) {
     statoLettura('Non sono riuscito a leggere la bolla: ' + errore.message, 'errore');
     return;
@@ -372,14 +404,214 @@ async function compilaDallaFoto(file, idViaggio) {
   metti('rimorchio', letti.rimorchio, 'semirimorchio');
   metti('peso', letti.peso, 'peso');
   completaAutista();
+  // Prezzo: se è vuoto, quello dell'ultimo viaggio con lo stesso cliente e la stessa destinazione
+  const listino = prezzoDaListino({ cliente: campi.cliente.value, destinazione: campi.destinazione.value, id: idViaggio });
+  if (listino != null && campi.prezzoTonnellata.value === '' && campi.importoCorpo.value === '') {
+    campi.prezzoTonnellata.value = listino;
+    campi.prezzoTonnellata.classList.add('da-controllare');
+    compilati.push('prezzo (dall\'ultimo viaggio uguale)');
+  }
   mostraImporto();
 
+  const extra = [
+    metodo === 'OCR' ? `Letta senza AI (${avviso}).` : '',
+    letti.dubbi ? `Dubbi: ${letti.dubbi}.` : '',
+    duplicatoDi({ id: idViaggio, ddt: campi.ddt.value }) ? avvisoDuplicato({ id: idViaggio, ddt: campi.ddt.value }) : '',
+  ].filter(Boolean).join(' ');
   statoLettura(compilati.length
-    ? `Ho letto: ${compilati.join(', ')}. Controlla i campi in giallo prima di salvare.`
-    : 'Non ho trovato dati da riempire. Prova una foto più dritta e con più luce, oppure scrivili a mano.',
-    compilati.length ? 'ok' : 'errore');
+    ? `Ho letto: ${compilati.join(', ')}. Controlla i campi in giallo prima di salvare. ${extra}`.trim()
+    : `Non ho trovato dati da riempire. Prova una foto più dritta e con più luce, oppure scrivili a mano. ${extra}`.trim(),
+    compilati.length && !letti.dubbi ? 'ok' : 'errore');
 }
 
 document.getElementById('btn-nuovo-viaggio').addEventListener('click', () => apriModuloViaggio(null));
+
+
+/* ======================================================================
+   4. CARICA BOLLE: tante bolle insieme (lezione 11)
+   ====================================================================== */
+/*
+  Scegli (o trascini sulla pagina) tutte le bolle arrivate: per ognuna nasce un viaggio "da controllare",
+  la bolla viene allegata e letta, e i campi si riempiono. Poi le controlli una per una con
+  "Conferma e passa alla prossima". Così da 10 bolle a 10 viaggi servono pochi tocchi.
+*/
+
+const LETTURE_IN_PARALLELO = 3;
+
+function contestoLettura() {
+  return {
+    targhe: dati.mezzi.filter(m => m.tipo === 'trattore' || m.tipo === 'rimorchio').map(m => ({ targa: m.targa, tipo: m.tipo })),
+    clienti: [...new Set([...dati.viaggi, ...dati.tratte].map(x => x.cliente).filter(Boolean))],
+  };
+}
+
+// "DDT BRU 26-07238" e "ddtbru26-07238" sono lo stesso numero
+function ddtNormale(ddt) {
+  return String(ddt || '').toUpperCase().replace(/[\s.]/g, '');
+}
+
+function duplicatoDi(v) {
+  const n = ddtNormale(v.ddt);
+  return n ? dati.viaggi.find(x => x.id !== v.id && ddtNormale(x.ddt) === n) : null;
+}
+
+function avvisoDuplicato(v) {
+  const altro = duplicatoDi(v);
+  return altro ? `Attenzione: il DDT ${v.ddt} è già registrato nel viaggio del ${formattaData(altro.data)}${altro.cliente ? ' (' + altro.cliente + ')' : ''}.` : '';
+}
+
+function avvisiLettura(v) {
+  return [v.dubbi ? `Dubbi: ${v.dubbi}` : '', avvisoDuplicato(v)].filter(Boolean).join(' ');
+}
+
+// Il prezzo €/t dell'ultimo viaggio con lo stesso cliente e la stessa destinazione
+function prezzoDaListino(v) {
+  const uguale = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+  if (!v.cliente || !v.destinazione) return null;
+  const precedente = dati.viaggi
+    .filter(x => x.id !== v.id && x.prezzoTonnellata != null && uguale(x.cliente, v.cliente) && uguale(x.destinazione, v.destinazione))
+    .sort((a, b) => (b.data || '').localeCompare(a.data || ''))[0];
+  return precedente ? precedente.prezzoTonnellata : null;
+}
+
+// Mette in un viaggio i dati letti dalla bolla (solo nei campi vuoti) e si ricorda quali ha riempito
+function applicaLettura(v, letti) {
+  const riempiti = [];
+  for (const campo of ['ddt', 'data', 'cliente', 'partenza', 'destinazione', 'trattore', 'rimorchio', 'peso']) {
+    if (letti[campo] == null || letti[campo] === '') continue;
+    if (campo !== 'data' && v[campo] != null && v[campo] !== '') continue;
+    v[campo] = letti[campo];
+    riempiti.push(campo);
+  }
+  // L'autista: quello assegnato al trattore
+  if (!v.autista && v.trattore) {
+    const t = dati.mezzi.find(m => m.targa === v.trattore);
+    if (t?.autista) { v.autista = t.autista; riempiti.push('autista'); }
+  }
+  if (v.prezzoTonnellata == null && v.importoCorpo == null) {
+    const prezzo = prezzoDaListino(v);
+    if (prezzo != null) { v.prezzoTonnellata = prezzo; riempiti.push('prezzoTonnellata'); }
+  }
+  if (letti.merce && !v.note) v.note = letti.merce;
+  v.letti = riempiti;
+  v.dubbi = letti.dubbi || '';
+}
+
+function mostraAvanzamento(testo, tipo = 'in-corso') {
+  const riga = document.getElementById('avanzamento-bolle');
+  riga.textContent = testo;
+  riga.className = 'stato-lettura ' + tipo;
+  riga.hidden = !testo;
+}
+
+async function caricaBolle(files) {
+  const elenco = [...files].filter(f => f.type.startsWith('image/') || f.type === 'application/pdf');
+  if (!elenco.length) return mostraAvanzamento('Si possono caricare solo foto o PDF delle bolle.', 'errore');
+
+  // Un viaggio per bolla, subito visibile in tabella come "da controllare"
+  const oggi = new Date().toISOString().slice(0, 10);
+  const lavori = elenco.map((file, i) => ({
+    file,
+    viaggio: { id: nuovoId(), data: oggi, stato: 'Consegnato', fatturato: false, daControllare: true,
+               creato: new Date(Date.now() + i).toISOString(), letti: [], dubbi: 'Lettura in corso…' },
+  }));
+  lavori.forEach(l => dati.viaggi.push(l.viaggio));
+  salvaDati();
+  aggiornaTutto();
+  scegliFiltroViaggi('da-controllare');
+
+  let fatte = 0, conAI = 0, nonLette = 0, avvisoOCR = '';
+  mostraAvanzamento(`Leggo ${elenco.length} bolle…`);
+  const coda = [...lavori];
+  async function lavoratore() {
+    while (coda.length) {
+      const { file, viaggio } = coda.shift();
+      try {
+        await aggiungiAllegato({ tipo: 'viaggio', id: viaggio.id }, 'Bolla (DDT)', file);
+      } catch (errore) {
+        viaggio.note = `Bolla non salvata: ${errore.message}`;
+      }
+      try {
+        const { dati: letti, metodo, avviso } = await leggiBolla(file, contestoLettura());
+        applicaLettura(viaggio, letti);
+        if (metodo === 'AI') conAI++; else avvisoOCR = avviso;
+      } catch (errore) {
+        viaggio.dubbi = `Lettura non riuscita (${errore.message}): compila a mano guardando la bolla.`;
+        nonLette++;
+        avvisoOCR = errore.message;
+      }
+      fatte++;
+      mostraAvanzamento(`Lette ${fatte} di ${elenco.length} bolle…`);
+      salvaDati();
+      aggiornaTutto();
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(LETTURE_IN_PARALLELO, lavori.length) }, lavoratore));
+  document.dispatchEvent(new CustomEvent('allegati-cambiati'));
+
+  const senzaAI = fatte - conAI - nonLette;
+  const note = [
+    senzaAI ? `${senzaAI} letta senza AI` : '',
+    nonLette ? `${nonLette} non letta, da compilare a mano` : '',
+  ].filter(Boolean).join(', ');
+  mostraAvanzamento(
+    `Fatto: ${fatte} ${fatte === 1 ? 'bolla caricata' : 'bolle caricate'}${note ? ` (${note}${avvisoOCR ? ' — ' + avvisoOCR : ''})` : ''}. ` +
+    'Ora controllale: tocca la prima riga e usa «Conferma e passa alla prossima».', note ? 'errore' : 'ok');
+}
+
+document.getElementById('input-carica-bolle').addEventListener('change', evento => {
+  const files = [...evento.target.files];
+  evento.target.value = '';
+  caricaBolle(files);
+});
+
+// Sul PC puoi anche TRASCINARE le bolle (foto o PDF) sulla pagina Viaggi
+const paginaViaggi = document.getElementById('vista-viaggi');
+paginaViaggi.addEventListener('dragover', evento => {
+  if (![...evento.dataTransfer.types].includes('Files')) return;
+  evento.preventDefault();
+  paginaViaggi.classList.add('trascina-qui');
+});
+paginaViaggi.addEventListener('dragleave', evento => {
+  if (!paginaViaggi.contains(evento.relatedTarget)) paginaViaggi.classList.remove('trascina-qui');
+});
+paginaViaggi.addEventListener('drop', evento => {
+  evento.preventDefault();
+  paginaViaggi.classList.remove('trascina-qui');
+  caricaBolle(evento.dataTransfer.files);
+});
+
+
+/* ---------- La bolla accanto ai campi, per controllare senza aprire file ---------- */
+
+let indirizzoAnteprima = null;
+
+async function mostraAnteprimaBolla(v) {
+  const riquadro = document.getElementById('anteprima-bolla');
+  if (indirizzoAnteprima) URL.revokeObjectURL(indirizzoAnteprima);
+  indirizzoAnteprima = null;
+  riquadro.innerHTML = '';
+  dialogViaggio.classList.remove('con-anteprima');
+
+  const bolla = (typeof allegatiDi === 'function' ? allegatiDi('viaggio', v.id) : [])
+    .find(a => a.categoria === 'Bolla (DDT)') || allegatiDi('viaggio', v.id)[0];
+  if (!bolla) return;
+  dialogViaggio.classList.add('con-anteprima');
+  riquadro.innerHTML = '<p class="tenue">Carico la bolla…</p>';
+  const blob = await leggiFileAllegato(bolla.id).catch(() => null);
+  if (viaggioInModifica?.id !== v.id) return;            // nel frattempo hai aperto un altro viaggio
+  if (!blob) { riquadro.innerHTML = '<p class="tenue">Bolla non disponibile.</p>'; return; }
+  indirizzoAnteprima = URL.createObjectURL(blob);
+  riquadro.innerHTML = (bolla.tipoFile || blob.type) === 'application/pdf'
+    ? `<iframe src="${indirizzoAnteprima}#view=FitH" title="Bolla"></iframe>`
+    : `<img src="${indirizzoAnteprima}" alt="Bolla del viaggio">`;
+  // Toccando l'immagine si apre grande nel visore
+  riquadro.querySelector('img')?.addEventListener('click', () => apriAllegato(bolla));
+}
+
+// Dopo una foto caricata nel modulo, aggiorniamo anche l'anteprima
+document.addEventListener('allegati-cambiati', () => {
+  if (dialogViaggio.open && viaggioInModifica) mostraAnteprimaBolla(viaggioInModifica);
+});
 
 disegnaViaggi();

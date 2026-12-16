@@ -255,7 +255,8 @@ function punteggio(dati) {
   Le bolle sono verticali: se la foto è orizzontale proviamo prima girandola di 90° in un senso,
   poi nell'altro. Teniamo la lettura che trova più campi.
 */
-async function leggiBolla(file, contesto, avanzamento = () => {}) {
+async function leggiBollaOCR(file, contesto, avanzamento = () => {}) {
+  if (file.type === 'application/pdf') throw new Error('il lettore senza AI legge solo le foto, non i PDF');
   avanzamento('Preparo il lettore (la prima volta ci vuole un po\')…');
   const Tesseract = await caricaTesseract();
   const lavoratore = await Tesseract.createWorker('ita');
@@ -274,6 +275,105 @@ async function leggiBolla(file, contesto, avanzamento = () => {}) {
     return migliore;
   } finally {
     await lavoratore.terminate();
+  }
+}
+
+
+/* ======================================================================
+   3. LETTURA CON L'AI (lezione 11) — prima scelta
+   ====================================================================== */
+/*
+  La foto va alla funzione "leggi-bolla" su Supabase (supabase/functions/leggi-bolla), che la fa leggere a Claude.
+  L'AI capisce qualunque modello di bolla senza regole scritte a mano e legge anche i PDF.
+  Se l'AI non risponde (niente rete, funzione non ancora installata) si usa il lettore gratuito qui sopra.
+*/
+
+// Una foto del telefono pesa 3-5 MB: la riduciamo a 1600 px (si legge benissimo) per spedirla in fretta
+async function fileInBase64PerAI(file) {
+  let blob = file;
+  if (file.type.startsWith('image/')) {
+    const immagine = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const scala = Math.min(1, 1600 / Math.max(immagine.width, immagine.height));
+    const tela = document.createElement('canvas');
+    tela.width = Math.round(immagine.width * scala);
+    tela.height = Math.round(immagine.height * scala);
+    tela.getContext('2d').drawImage(immagine, 0, 0, tela.width, tela.height);
+    blob = await new Promise(risolvi => tela.toBlob(risolvi, 'image/jpeg', 0.85));
+  }
+  const testo = await new Promise(risolvi => { const fr = new FileReader(); fr.onload = () => risolvi(fr.result); fr.readAsDataURL(blob); });
+  return { base64: testo.split(',')[1], tipo: blob.type || file.type };
+}
+
+// Dalla risposta dell'AI ai campi del viaggio (stessi nomi della lettura senza AI)
+function datiDaRispostaAI(r, contesto) {
+  const dati = {};
+  const testo = v => (typeof v === 'string' ? v.trim() : '');
+  if (testo(r.ddt)) dati.ddt = testo(r.ddt);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(testo(r.data))) dati.data = testo(r.data);
+  if (testo(r.partenza)) dati.partenza = iniziali(testo(r.partenza));
+  if (testo(r.destinazione)) dati.destinazione = iniziali(testo(r.destinazione));
+  if (typeof r.peso_netto_kg === 'number' && r.peso_netto_kg > 0) {
+    // Se l'AI ha scritto le tonnellate al posto dei kg (es. 29,5) le riconosciamo
+    dati.peso = r.peso_netto_kg < 100 ? r.peso_netto_kg : r.peso_netto_kg / 1000;
+  }
+  // Cliente: se somiglia a uno già noto, usiamo il nome scritto come lo scrivi tu
+  const cliente = testo(r.cliente);
+  if (cliente && !/zuin/i.test(cliente)) {
+    const noto = contesto.clienti.find(c => c.toUpperCase() === cliente.toUpperCase()
+      || cliente.toUpperCase().includes(c.toUpperCase()) || c.toUpperCase().includes(cliente.toUpperCase()));
+    dati.cliente = noto || cliente;
+  }
+  // Targhe: se somigliano (al massimo 1 carattere diverso) a quelle dei tuoi mezzi, prendiamo la tua
+  const tua = (letta, tipo) => {
+    const pulita = testo(letta).replace(/[\s-]/g, '').toUpperCase();
+    if (!pulita) return null;
+    const mia = contesto.targhe
+      .filter(m => !tipo || m.tipo === tipo)
+      .map(m => ({ ...m, diff: differenze(pulita, m.targa.replace(/\s/g, '').toUpperCase()) }))
+      .filter(m => m.diff <= 1).sort((a, b) => a.diff - b.diff)[0];
+    return mia ? mia.targa : pulita;
+  };
+  const trattore = tua(r.targa_trattore, 'trattore');
+  const rimorchio = tua(r.targa_rimorchio, 'rimorchio');
+  if (trattore) dati.trattore = trattore;
+  if (rimorchio) dati.rimorchio = rimorchio;
+  if (testo(r.merce)) dati.merce = testo(r.merce);
+  if (testo(r.dubbi)) dati.dubbi = testo(r.dubbi);
+  return dati;
+}
+
+async function leggiBollaAI(file, contesto, avanzamento = () => {}) {
+  if (typeof db === 'undefined' || !db?.functions || !utente) throw new Error('non collegato al database');
+  avanzamento('Leggo la bolla con l\'AI…');
+  const { base64, tipo } = await fileInBase64PerAI(file);
+  const { data, error } = await db.functions.invoke('leggi-bolla', {
+    body: { file: base64, tipo, contesto: { targhe: contesto.targhe.map(t => t.targa), clienti: contesto.clienti } },
+  });
+  if (error || !data?.dati) {
+    // Il messaggio preciso della funzione, se c'è (es. "Manca ANTHROPIC_API_KEY")
+    let dettaglio = data?.errore || error?.message || 'nessuna risposta';
+    try { dettaglio = (await error?.context?.json?.())?.errore || dettaglio; } catch { /* niente */ }
+    throw new Error(dettaglio);
+  }
+  return { dati: datiDaRispostaAI(data.dati, contesto), metodo: 'AI' };
+}
+
+/*
+  leggiBolla(file, contesto, avanzamento): prima l'AI, poi (se non va) il lettore gratuito.
+  Restituisce { dati, metodo, avviso }: "avviso" spiega perché non è stata usata l'AI.
+*/
+async function leggiBolla(file, contesto, avanzamento = () => {}) {
+  try {
+    return await leggiBollaAI(file, contesto, avanzamento);
+  } catch (erroreAI) {
+    console.warn('Lettura con AI non riuscita, uso il lettore gratuito:', erroreAI);
+    try {
+      const risultato = await leggiBollaOCR(file, contesto, avanzamento);
+      return { ...risultato, metodo: 'OCR', avviso: `AI non disponibile: ${erroreAI.message}` };
+    } catch (erroreOCR) {
+      // Né l'AI né il lettore gratuito: diciamo il motivo vero (di solito quello dell'AI)
+      throw new Error(`AI: ${erroreAI.message}. Senza AI: ${erroreOCR.message}`);
+    }
   }
 }
 

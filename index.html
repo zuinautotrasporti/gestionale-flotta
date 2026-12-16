@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <!-- "?v=data" dopo i nostri file: quando cambi l'app, cambia questa data in TUTTI i file qui sotto.
        Così il browser scarica per forza i file nuovi, invece di mischiare file nuovi e vecchi presi dalla cache. -->
-  <link rel="stylesheet" href="style.css?v=2026-11-23">
+  <link rel="stylesheet" href="style.css?v=2026-12-16">
 </head>
 <body>
 
@@ -432,9 +432,17 @@
         <h1>Viaggi</h1>
         <div class="strumenti">
           <input type="search" class="cerca" data-cerca="#vista-viaggi" placeholder="Cerca cliente, località, targa, DDT">
-          <button id="btn-nuovo-viaggio">Nuovo viaggio</button>
+          <!-- Il modo veloce: scegli tutte le bolle (foto o PDF) e l'app crea un viaggio per ciascuna -->
+          <label class="bottone">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5M12 11v7M9 14l3-3 3 3"/></svg>
+            Carica bolle
+            <input type="file" id="input-carica-bolle" accept="image/*,application/pdf" multiple hidden>
+          </label>
+          <button id="btn-nuovo-viaggio" class="secondario">Nuovo viaggio</button>
         </div>
       </header>
+      <p class="nota suggerimento-trascina">Sul PC puoi anche trascinare qui le bolle (foto o PDF), anche tante insieme.</p>
+      <p id="avanzamento-bolle" class="stato-lettura" hidden aria-live="polite"></p>
 
       <div id="riepilogo-viaggi" class="contatori"></div>
 
@@ -444,6 +452,7 @@
         <button data-filtro="In viaggio" aria-pressed="false">In viaggio</button>
         <button data-filtro="Consegnato" aria-pressed="false">Consegnati</button>
         <button data-filtro="Problema" aria-pressed="false">Problemi</button>
+        <button data-filtro="da-controllare" aria-pressed="false">Da controllare</button>
         <button data-filtro="da-fatturare" aria-pressed="false">Da fatturare</button>
       </div>
 
@@ -920,8 +929,12 @@
 
   <!-- ===== FINESTRA: NUOVO / MODIFICA VIAGGIO ===== -->
   <dialog id="dialog-viaggio">
+    <!-- A sinistra la bolla (se c'è), a destra i campi: così si controlla a colpo d'occhio -->
+    <div class="anteprima-bolla" id="anteprima-bolla"></div>
     <form id="form-viaggio">
       <h2 id="titolo-form-viaggio">Nuovo viaggio</h2>
+      <!-- Per le bolle caricate insieme: cosa ha letto l'AI e i suoi dubbi, in cima -->
+      <p id="avviso-controllo" class="stato-lettura" hidden aria-live="polite"></p>
 
       <fieldset>
         <legend>Viaggio</legend>
@@ -991,8 +1004,8 @@
         <legend>Bolla e documenti</legend>
         <label class="bottone foto-bolla">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-          Foto della bolla
-          <input type="file" accept="image/*" hidden id="input-foto-bolla">
+          Foto o PDF della bolla
+          <input type="file" accept="image/*,application/pdf" hidden id="input-foto-bolla">
         </label>
         <p id="stato-lettura" class="stato-lettura" hidden aria-live="polite"></p>
         <div id="allegati-viaggio"></div>
@@ -1001,6 +1014,7 @@
       <div class="azioni-form">
         <button type="button" class="secondario pericolo a-sinistra" id="btn-elimina-viaggio">Elimina</button>
         <button type="button" class="secondario" data-chiudi>Annulla</button>
+        <button type="submit" class="secondario" id="btn-salva-prossima" hidden>Conferma e passa alla prossima</button>
         <button type="submit">Salva</button>
       </div>
     </form>
@@ -1012,21 +1026,21 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 
   <!-- L'ordine conta: app.js definisce i dati, gli altri file li usano; ui.js per ultimo -->
-  <script src="app.js?v=2026-11-23"></script>
-  <script src="import-excel.js?v=2026-11-23"></script>
-  <script src="percorso.js?v=2026-11-23"></script>
-  <script src="tratte.js?v=2026-11-23"></script>
-  <script src="foto.js?v=2026-11-23"></script>
-  <script src="allegati.js?v=2026-11-23"></script>
-  <script src="lettura-bolla.js?v=2026-11-23"></script>
-  <script src="viaggi.js?v=2026-11-23"></script>
-  <script src="carte.js?v=2026-11-23"></script>
-  <script src="modulistica.js?v=2026-11-23"></script>
-  <script src="contatti.js?v=2026-11-23"></script>
-  <script src="ui.js?v=2026-11-23"></script>
+  <script src="app.js?v=2026-12-16"></script>
+  <script src="import-excel.js?v=2026-12-16"></script>
+  <script src="percorso.js?v=2026-12-16"></script>
+  <script src="tratte.js?v=2026-12-16"></script>
+  <script src="foto.js?v=2026-12-16"></script>
+  <script src="allegati.js?v=2026-12-16"></script>
+  <script src="lettura-bolla.js?v=2026-12-16"></script>
+  <script src="viaggi.js?v=2026-12-16"></script>
+  <script src="carte.js?v=2026-12-16"></script>
+  <script src="modulistica.js?v=2026-12-16"></script>
+  <script src="contatti.js?v=2026-12-16"></script>
+  <script src="ui.js?v=2026-12-16"></script>
 
   <!-- Database: la libreria ufficiale di Supabase, poi il nostro collegamento (per ultimo: usa tutto il resto) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="cloud.js?v=2026-11-23"></script>
+  <script src="cloud.js?v=2026-12-16"></script>
 </body>
 </html>
