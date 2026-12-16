@@ -42,7 +42,7 @@
   --font: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-titoli: 'Barlow Semi Condensed', 'Barlow', system-ui, sans-serif;
 
-  --raggio: 10px;              /* riquadri */
+  --raggio: 14px;              /* riquadri */
   --raggio-piccolo: 6px;       /* pulsanti e campi */
   --menu-larghezza: 232px;
   --barra-basso: 64px;
@@ -955,5 +955,211 @@ label.spunta input { width: 18px; height: 18px; }
 }
 
 /* Pulsante "Carica bolle": icona piccola accanto al testo */
-label.bottone { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+label.bottone { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; cursor: pointer; }
 label.bottone svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+
+/* ======================================================================
+   11. NUOVA GRAFICA: PANORAMICA, FLOTTA A SCHEDE, AVVISI (lezione 13)
+   ====================================================================== */
+
+.solo-telefono { display: none; }
+
+/* Numerini nel menu: rosso = scadute, giallo = in scadenza, chiaro = bolle da controllare */
+.contatore-menu.giallo { background: #F2B705; color: #3A2A00; }
+.contatore-menu.blu { background: rgba(255, 255, 255, 0.22); }
+
+/* Le "pillole": etichette colorate con una parola dentro (mai solo il colore) */
+.pillola {
+  display: inline-block; padding: 3px 10px; border-radius: 999px;
+  font-size: 0.8rem; font-weight: 600; white-space: nowrap; line-height: 1.3;
+}
+.pillola.rossa { background: var(--rosso-tenue); color: #A32020; }
+.pillola.gialla { background: var(--giallo-tenue); color: var(--giallo-testo); }
+.pillola.verde { background: var(--verde-tenue); color: #1F5E23; }
+.pillola.grigia { background: var(--grigio-tenue); color: #4A5864; }
+.pillola.blu { background: var(--blu-tenue); color: var(--blu-scuro); }
+
+/* --- Panoramica: testata con il saluto --- */
+.testata-panoramica { align-items: flex-end; }
+.testata-panoramica h1 { font-size: clamp(2rem, 3.2vw, 2.6rem); font-weight: 700; letter-spacing: -0.01em; }
+.testata-panoramica .frase-situazione { font-family: var(--font); font-size: 1.02rem; font-weight: 500; color: var(--tenue); margin: 6px 0 0; max-width: none; }
+.titoletto { font-size: 1.2rem; margin: 0 0 12px; }
+.blocco-da-fare { margin-bottom: 22px; }
+
+/* I quattro riquadri "Da fare" */
+.riquadri-da-fare { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.riquadro-da-fare {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  background: var(--carta); color: var(--testo); border: 1px solid var(--bordo); border-radius: var(--raggio);
+  padding: 16px 18px; text-align: left; white-space: normal; font-weight: 400;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.riquadro-da-fare:hover { background: var(--carta); border-color: var(--bordo); transform: translateY(-2px); box-shadow: 0 6px 18px rgba(28, 39, 48, 0.08); }
+.etichetta-da-fare { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.9rem; color: var(--tenue); }
+.etichetta-da-fare svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.numero-da-fare { font-family: var(--font-titoli); font-size: 2.7rem; font-weight: 700; line-height: 1; }
+.sotto-da-fare { font-size: 0.9rem; color: var(--tenue); }
+.riquadro-da-fare.rosso, .riquadro-da-fare.rosso:hover { border-color: #F1C4C4; }
+.riquadro-da-fare.rosso .etichetta-da-fare { color: #A32020; }
+.riquadro-da-fare.giallo, .riquadro-da-fare.giallo:hover { border-color: #F0DDA6; }
+.riquadro-da-fare.giallo .etichetta-da-fare { color: var(--giallo-testo); }
+.riquadro-da-fare.blu-chiaro .etichetta-da-fare { color: var(--blu); }
+.riquadro-da-fare.blu-pieno, .riquadro-da-fare.blu-pieno:hover { background: var(--asfalto); border-color: var(--asfalto); color: #fff; }
+.riquadro-da-fare.blu-pieno .etichetta-da-fare, .riquadro-da-fare.blu-pieno .sotto-da-fare { color: #C9D7EA; }
+
+/* Due colonne di riquadri */
+.griglia-panoramica { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.colonna-panoramica { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.riquadro { padding: 20px 22px; }
+
+/* Prossime scadenze, a gruppi */
+.sopratitolo { margin: 14px 0 4px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tenue); }
+.sopratitolo:first-child { margin-top: 0; }
+.elenco-scadenze { list-style: none; margin: 0; padding: 0; }
+.elenco-scadenze li { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--grigio-tenue); }
+.elenco-scadenze li:last-child { border-bottom: none; }
+.testo-scadenza { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.testo-scadenza strong { font-weight: 600; }
+.cerchio-iniziali {
+  width: 34px; height: 34px; border-radius: 50%; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--blu-tenue); color: var(--blu); font-weight: 600; font-size: 0.82rem;
+}
+.cerchio-iniziali.carta { background: var(--giallo-tenue); color: var(--giallo-testo); }
+
+/* Grafico delle tonnellate: colonnine in HTML, il mese in corso più scuro */
+.totale-grafico { margin: -4px 0 14px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.totale-grafico strong { font-family: var(--font-titoli); font-size: 1.8rem; font-weight: 700; }
+.totale-grafico .su { color: var(--verde); font-weight: 600; }
+.totale-grafico .giu { color: var(--rosso); font-weight: 600; }
+.colonnine {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px;
+  height: 150px; padding-top: 20px; border-bottom: 1px solid var(--bordo);
+}
+.colonnina { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.barra-colonnina { width: 100%; background: #9DB6DC; border-radius: 4px 4px 0 0; }
+.colonnina.attuale .barra-colonnina { background: var(--blu); }
+.colonnina:hover .barra-colonnina { opacity: 0.8; }
+.valore-colonnina { font-size: 0.75rem; color: var(--tenue); font-variant-numeric: tabular-nums; }
+.mesi-colonnine { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; text-align: center; font-size: 0.82rem; color: var(--tenue); padding-top: 6px; }
+.mesi-colonnine .attuale { color: var(--testo); font-weight: 600; }
+
+/* Ultimi viaggi */
+.elenco-viaggi { list-style: none; margin: 0; padding: 0; }
+.elenco-viaggi li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--grigio-tenue); }
+.elenco-viaggi li:last-child { border-bottom: none; }
+.elenco-viaggi li.vuoto-lista { display: block; }
+.data-viaggio { font-size: 0.85rem; color: var(--tenue); font-variant-numeric: tabular-nums; }
+.testo-viaggio { min-width: 0; }
+.testo-viaggio strong { font-weight: 600; margin-right: 4px; }
+.testo-viaggio .tenue { font-size: 0.92rem; margin-right: 4px; }
+.importo-viaggio { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Riquadri e tabelle vuote: un'icona, una frase, un pulsante */
+.vuoto-gentile { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 18px 12px; color: var(--tenue); font-size: 0.92rem; }
+.vuoto-gentile svg { width: 36px; height: 36px; fill: none; stroke: #9AA8B4; stroke-width: 1.5; stroke-linejoin: round; margin-bottom: 4px; }
+.vuoto-gentile strong { color: var(--testo); font-weight: 600; font-size: 1rem; }
+.vuoto-gentile button { margin-top: 6px; }
+td.vuoto {
+  padding: 76px 24px 36px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239AA8B4' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M3 7l9-4 9 4v10l-9 4-9-4z'/%3E%3Cpath d='M3 7l9 4 9-4M12 11v10'/%3E%3C/svg%3E") center 28px / 36px no-repeat;
+}
+
+/* --- Flotta a schede --- */
+#viste-flotta { margin-bottom: 0; }
+.filtri-flotta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.filtro-pillola { height: 36px; padding: 0 14px; border-radius: 18px; background: var(--carta); color: var(--testo); border: 1px solid var(--bordo); font-weight: 500; }
+.filtro-pillola:hover { background: var(--grigio-tenue); border-color: var(--bordo); }
+.filtro-pillola[aria-pressed="true"] { background: var(--asfalto); color: #fff; border-color: var(--asfalto); font-weight: 600; }
+.filtro-pillola.allarme { background: var(--rosso-tenue); color: #A32020; border-color: #F1C4C4; font-weight: 600; }
+.filtro-pillola.allarme[aria-pressed="true"] { background: var(--rosso); color: #fff; border-color: var(--rosso); }
+
+.griglia-schede-flotta { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
+.intera-griglia { grid-column: 1 / -1; }
+.scheda-flotta { background: var(--carta); border: 1px solid var(--bordo); border-radius: var(--raggio); overflow: hidden; display: flex; flex-direction: column; }
+.scheda-flotta.con-scaduti { border-color: #F1C4C4; }
+.scheda-flotta.spenta { opacity: 0.72; }
+.foto-scheda {
+  display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 16 / 9;
+  padding: 0; border: 0; border-radius: 0; background: #DCE4EE; color: var(--tenue); overflow: hidden;
+}
+.foto-scheda:hover { background: #D1DBE7; border: 0; }
+.foto-scheda.con-foto { background: var(--grigio-tenue); }
+.foto-scheda img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.foto-segnaposto { display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: 500; font-size: 0.88rem; }
+.foto-segnaposto svg { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.corpo-scheda-flotta { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.riga-targa { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.riga-targa .targa { font-size: 1.2rem; border-width: 2px; border-radius: 5px; }
+.riga-targa .targa-ue { width: 16px; font-size: 0.65rem; }
+.riga-targa .targa-testo { padding: 5px 10px 4px; }
+.modello-scheda { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.modello-scheda strong { font-weight: 600; font-size: 1.05rem; }
+.pillole { display: flex; flex-wrap: wrap; gap: 6px; }
+.azioni-scheda-flotta { display: flex; gap: 8px; margin-top: auto; padding-top: 4px; }
+.azioni-scheda-flotta button { flex: 1; justify-content: center; height: 40px; }
+.scheda-aggiungi {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  min-height: 300px; padding: 24px; border: 2px dashed #B9C4CF; border-radius: var(--raggio);
+  background: transparent; color: var(--tenue); white-space: normal; text-align: center; font-weight: 400;
+}
+.scheda-aggiungi:hover { background: var(--carta); border-color: var(--blu); }
+.scheda-aggiungi strong { color: var(--testo); font-size: 1.05rem; font-weight: 600; }
+.scheda-aggiungi .piu { width: 52px; height: 52px; border-radius: 50%; background: var(--blu-tenue); color: var(--blu); display: flex; align-items: center; justify-content: center; font-size: 1.9rem; line-height: 1; }
+
+/* --- "Salvato ✓" --- */
+.avviso-salvato {
+  position: fixed; right: 28px; bottom: 26px; z-index: 300;
+  display: flex; align-items: center; gap: 10px;
+  background: #1C2730; color: #fff; padding: 12px 18px; border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(28, 39, 48, 0.25); font-weight: 500;
+  animation: entra-avviso 0.2s ease-out; transition: opacity 0.25s, transform 0.25s;
+}
+.avviso-salvato svg { width: 20px; height: 20px; fill: none; stroke: #6FCF7A; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.avviso-salvato.esce { opacity: 0; transform: translateY(8px); }
+@keyframes entra-avviso { from { opacity: 0; transform: translateY(8px); } }
+
+/* --- "Fotografa bolla": solo sul telefono, in Panoramica e Viaggi --- */
+.fotografa-bolla { display: none !important; }
+
+@media (max-width: 1100px) {
+  .riquadri-da-fare { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .griglia-panoramica { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 760px) {
+  .solo-pc { display: none; }
+  .solo-telefono { display: inline; }
+  .testata-panoramica .strumenti { display: none; }
+  .testata-panoramica h1 { font-size: 1.9rem; }
+  .riquadri-da-fare { gap: 10px; }
+  .riquadro-da-fare { padding: 12px 14px; gap: 4px; }
+  .numero-da-fare { font-size: 2.1rem; }
+  .sotto-da-fare { font-size: 0.82rem; }
+  .griglia-schede-flotta { grid-template-columns: minmax(0, 1fr); }
+  .scheda-aggiungi { min-height: 160px; }
+  #btn-nuovo-mezzo-flotta { flex: 1 1 auto; justify-content: center; }
+  /* I filtri scorrono di lato invece di andare su tre righe */
+  .filtri-flotta { flex-wrap: nowrap; overflow-x: auto; margin: 0 -14px 14px; padding: 0 14px 4px; scrollbar-width: none; }
+  .filtro-pillola { flex: none; }
+  .foto-scheda:not(.con-foto) { aspect-ratio: 3 / 1; }
+  .elenco-scadenze li { gap: 10px; flex-wrap: wrap; }
+  .elenco-scadenze .testo-scadenza { flex: 1 1 140px; }
+
+  body:has(#vista-panoramica:not(.nascosta)) .fotografa-bolla,
+  body:has(#vista-viaggi:not(.nascosta)) .fotografa-bolla {
+    display: inline-flex !important;
+    position: fixed; right: 16px; z-index: 40;
+    bottom: calc(var(--barra-basso) + 16px + env(safe-area-inset-bottom));
+    height: 56px; padding: 0 22px 0 18px; border-radius: 28px; gap: 10px;
+    background: #F2B705; color: #2B1F00; border: 0; font-weight: 700; font-size: 1rem;
+    box-shadow: 0 8px 22px rgba(28, 39, 48, 0.28);
+  }
+  .fotografa-bolla svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }
+  /* Sopra il pulsante giallo resta spazio per l'ultima riga della pagina */
+  body:has(#vista-panoramica:not(.nascosta)) main,
+  body:has(#vista-viaggi:not(.nascosta)) main { padding-bottom: calc(var(--barra-basso) + 100px + env(safe-area-inset-bottom)); }
+
+  .avviso-salvato { left: 16px; right: 16px; justify-content: center; bottom: calc(var(--barra-basso) + 86px + env(safe-area-inset-bottom)); }
+}

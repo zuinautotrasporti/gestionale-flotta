@@ -53,11 +53,13 @@ async function leggiFoto(idMezzo) {
 async function salvaFoto(idMezzo, blob) {
   await richiesta((await contenitoreFoto('readwrite')).put(blob, idMezzo));
   if (typeof cloudCaricaFile === 'function') cloudCaricaFile(`foto/${idMezzo}`, blob);   // senza aspettare
+  document.dispatchEvent(new CustomEvent('foto-cambiata', { detail: idMezzo }));          // le schede della Flotta si aggiornano
 }
 
 async function eliminaFoto(idMezzo) {
   await richiesta((await contenitoreFoto('readwrite')).delete(idMezzo));
   if (typeof cloudEliminaFile === 'function') cloudEliminaFile(`foto/${idMezzo}`);
+  document.dispatchEvent(new CustomEvent('foto-cambiata', { detail: idMezzo }));
 }
 
 

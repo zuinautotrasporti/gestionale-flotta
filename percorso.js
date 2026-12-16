@@ -23,6 +23,7 @@ const CHIAVE_IMPOSTAZIONI = 'gestionale-flotta-impostazioni';
 
 const IMPOSTAZIONI_PREDEFINITE = {
   nomeAzienda: 'ZUIN AUTOTRASPORTI SRL',
+  nomeUtente: '',             // per il saluto della Panoramica ("Buongiorno, Lorenzo"): ognuno il suo, su ogni dispositivo
   apiKey: '',
   sogliaMensile: 1500,        // ben sotto i 2.500 calcoli pedaggio gratuiti al mese
   prezzoGasolio: 2.20,        // come nel tuo foglio TRATTE
@@ -58,6 +59,7 @@ formImpostazioni.addEventListener('submit', evento => {
   const campi = formImpostazioni.elements;
   impostazioni = {
     nomeAzienda: campi.nomeAzienda.value.trim(),
+    nomeUtente: campi.nomeUtente.value.trim(),
     apiKey: campi.apiKey.value.trim(),
     sogliaMensile: Number(campi.sogliaMensile.value),
     prezzoGasolio: Number(campi.prezzoGasolio.value),
@@ -589,8 +591,11 @@ function impostaSfondo() {
   ).addTo(mappa);
 }
 
-const formatoEuro = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
-const formatoNumero = (n, decimali = 0) => n.toLocaleString('it-IT', { maximumFractionDigits: decimali, minimumFractionDigits: decimali });
+// useGrouping 'always': in italiano il browser metterebbe il punto delle migliaia solo da 10.000 in su
+// ("3344,00 €" ma "12.953,00 €"); così lo mette sempre ("3.344,00 €").
+const formatoEuro = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: 'always' });
+const formatoEuroTondo = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: 'always', maximumFractionDigits: 0 });
+const formatoNumero = (n, decimali = 0) => n.toLocaleString('it-IT', { maximumFractionDigits: decimali, minimumFractionDigits: decimali, useGrouping: 'always' });
 
 function formattaDurata(secondi) {
   const ore = Math.floor(secondi / 3600);

@@ -113,6 +113,7 @@ function salvaDati() {
   localStorage.setItem(CHIAVE_SALVATAGGIO, JSON.stringify(dati));
   // Se l'app è collegata al database, cloud.js manda le modifiche
   if (typeof segnaleCambiamento === 'function') segnaleCambiamento();
+  if (typeof avvisoSalvato === 'function') avvisoSalvato();          // il "Salvato ✓" in basso (ui.js)
 }
 
 function nuovoId() {
@@ -394,6 +395,7 @@ function aggiornaTutto() {
   if (typeof disegnaModulistica === 'function') disegnaModulistica();
   if (typeof disegnaViaggi === 'function') disegnaViaggi();
   if (typeof disegnaRiepilogoViaggi === 'function') disegnaRiepilogoViaggi();
+  if (typeof disegnaSchedeFlotta === 'function' && vistaFlotta === 'schede') disegnaSchedeFlotta();
   // Lo stesso per ui.js: panoramica, etichette per il telefono, ordinamento e ricerca nelle tabelle
   if (typeof dopoDisegno === 'function') dopoDisegno();
 }

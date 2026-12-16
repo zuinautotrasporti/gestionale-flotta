@@ -67,7 +67,8 @@ function mostraStatoSync(stato, dettaglio) {
 
 // Le impostazioni viaggiano tutte, tranne la chiave HERE che resta solo su ogni dispositivo
 function impostazioniDaCondividere() {
-  const { apiKey, ...resto } = impostazioni;
+  // La chiave HERE e il nome per il saluto restano su questo dispositivo: ognuno ha i suoi
+  const { apiKey, nomeUtente, ...resto } = impostazioni;
   return resto;
 }
 
@@ -237,7 +238,7 @@ function applicaDati(nuovi, impostazioniCondivise) {
   dati = nuovi;
   localStorage.setItem(CHIAVE_SALVATAGGIO, JSON.stringify(dati));   // copia nel browser, per lavorare anche offline
   if (impostazioniCondivise) {
-    impostazioni = { ...IMPOSTAZIONI_PREDEFINITE, ...impostazioniCondivise, apiKey: impostazioni.apiKey };
+    impostazioni = { ...IMPOSTAZIONI_PREDEFINITE, ...impostazioniCondivise, apiKey: impostazioni.apiKey, nomeUtente: impostazioni.nomeUtente };
     localStorage.setItem(CHIAVE_IMPOSTAZIONI, JSON.stringify(impostazioni));
     mostraImpostazioni();
     mostraNomeAzienda();

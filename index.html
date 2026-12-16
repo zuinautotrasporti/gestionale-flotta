@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <!-- "?v=data" dopo i nostri file: quando cambi l'app, cambia questa data in TUTTI i file qui sotto.
        Così il browser scarica per forza i file nuovi, invece di mischiare file nuovi e vecchi presi dalla cache. -->
-  <link rel="stylesheet" href="style.css?v=2026-12-16">
+  <link rel="stylesheet" href="style.css?v=2026-12-16b">
 </head>
 <body>
 
@@ -86,7 +86,7 @@
     <nav class="voci">
       <button class="tab attiva" data-vista="panoramica">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
-        <span>Panoramica</span>
+        <span class="solo-pc">Panoramica</span><span class="solo-telefono">Home</span>
       </button>
       <button class="tab" data-vista="dashboard">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
@@ -102,7 +102,7 @@
       <button class="sottovoce" data-flotta="semirimorchi">Semirimorchi</button>
       <button class="tab" data-vista="viaggi">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h5"/></svg>
-        <span>Viaggi</span>
+        <span>Viaggi</span><span class="contatore-menu blu" id="menu-viaggi" title="Bolle da controllare"></span>
       </button>
       <button class="tab" data-vista="percorso">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H16a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h7.5"/></svg>
@@ -144,38 +144,75 @@
   <main>
     <!-- ===== PANORAMICA (pagina iniziale) ===== -->
     <section id="vista-panoramica" class="vista">
-      <header class="testata">
-        <p class="data-oggi" id="data-oggi"></p>
-        <!-- La frase riassuntiva viene scritta da ui.js -->
-        <h1 class="frase-situazione" id="frase-situazione"></h1>
+      <header class="testata testata-riga testata-panoramica">
+        <div>
+          <p class="data-oggi" id="data-oggi"></p>
+          <h1 id="saluto">Buongiorno</h1>
+          <!-- La frase riassuntiva viene scritta da ui.js -->
+          <p class="frase-situazione" id="frase-situazione"></p>
+        </div>
+        <div class="strumenti">
+          <button type="button" class="secondario" data-vai="dashboard">Tutte le scadenze</button>
+          <label class="bottone" title="Scegli le foto o i PDF delle bolle">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            Carica bolle
+            <input type="file" class="scegli-bolle" accept="image/*,application/pdf" multiple hidden>
+          </label>
+        </div>
       </header>
 
+      <!-- "Da fare": quattro riquadri che si toccano e portano alla pagina giusta (ui.js) -->
+      <section aria-labelledby="titolo-da-fare" class="blocco-da-fare">
+        <h2 id="titolo-da-fare" class="titoletto">Da fare</h2>
+        <div class="riquadri-da-fare" id="riquadri-da-fare"></div>
+      </section>
+
       <div class="griglia-panoramica">
-        <section class="riquadro riquadro-urgenti">
-          <div class="riquadro-testa">
-            <h2>Da sistemare</h2>
-            <button class="link" data-vai="dashboard">Tutte le scadenze</button>
-          </div>
-          <ul class="elenco-urgenti" id="elenco-urgenti"></ul>
-        </section>
+        <div class="colonna-panoramica">
+          <section class="riquadro">
+            <div class="riquadro-testa">
+              <h2>Prossime scadenze</h2>
+              <button class="link" data-vai="dashboard">Vedi tutte</button>
+            </div>
+            <div id="prossime-scadenze"></div>
+          </section>
 
-        <section class="riquadro">
-          <div class="riquadro-testa">
-            <h2 id="titolo-mese">Questo mese</h2>
-            <button class="link" data-vai="tratte">Tratte</button>
-          </div>
-          <dl class="cifre" id="cifre-mese"></dl>
-          <ul class="elenco-tratte" id="ultime-tratte"></ul>
-        </section>
+          <section class="riquadro">
+            <div class="riquadro-testa">
+              <h2>Flotta</h2>
+              <button class="link" data-vai="mezzi">Apri Flotta</button>
+            </div>
+            <dl class="cifre" id="cifre-flotta"></dl>
+            <ul class="elenco-fermi" id="mezzi-fermi"></ul>
+          </section>
+        </div>
 
-        <section class="riquadro">
-          <div class="riquadro-testa">
-            <h2>Flotta</h2>
-            <button class="link" data-vai="mezzi">Mezzi</button>
-          </div>
-          <dl class="cifre" id="cifre-flotta"></dl>
-          <ul class="elenco-fermi" id="mezzi-fermi"></ul>
-        </section>
+        <div class="colonna-panoramica">
+          <section class="riquadro">
+            <div class="riquadro-testa">
+              <h2>Tonnellate trasportate</h2>
+              <span class="tenue">ultimi 6 mesi</span>
+            </div>
+            <div id="grafico-panoramica"></div>
+          </section>
+
+          <section class="riquadro">
+            <div class="riquadro-testa">
+              <h2>Ultimi viaggi</h2>
+              <button class="link" data-vai="viaggi">Apri Viaggi</button>
+            </div>
+            <ul class="elenco-viaggi" id="ultimi-viaggi"></ul>
+          </section>
+
+          <section class="riquadro">
+            <div class="riquadro-testa">
+              <h2 id="titolo-mese">Tratte del mese</h2>
+              <button class="link" data-vai="tratte">Tratte</button>
+            </div>
+            <dl class="cifre" id="cifre-mese"></dl>
+            <ul class="elenco-tratte" id="ultime-tratte"></ul>
+          </section>
+        </div>
       </div>
     </section>
 
@@ -217,8 +254,22 @@
         <h1>Flotta</h1>
         <div class="strumenti">
           <input type="search" class="cerca" data-cerca="#vista-mezzi" placeholder="Cerca targa, marca, autista">
+          <div class="viste" id="viste-flotta" role="group" aria-label="Come vedere la flotta">
+            <button type="button" data-vista-flotta="schede" aria-pressed="true">Schede</button>
+            <button type="button" data-vista-flotta="tabella" aria-pressed="false">Tabella</button>
+          </div>
+          <button type="button" id="btn-nuovo-mezzo-flotta" data-parte-flotta="schede">+ Aggiungi mezzo</button>
         </div>
       </header>
+
+      <!-- Vista a schede (flotta-schede.js) -->
+      <div data-parte-flotta="schede">
+        <div class="filtri-flotta" id="filtri-flotta" role="group" aria-label="Quali mezzi mostrare"></div>
+        <div class="griglia-schede-flotta" id="griglia-schede-flotta"></div>
+      </div>
+
+      <!-- Vista a tabella: quella di prima -->
+      <div data-parte-flotta="tabella" hidden>
 
       <!-- Le due schede della flotta: "Mezzi" = trattori + auto, "Semirimorchi" a parte -->
       <div class="schede-pagina" role="tablist">
@@ -292,6 +343,7 @@
         </table>
       </div>
 
+      </div>
       </div>
     </section>
 
@@ -655,8 +707,11 @@
         <h2>Impostazioni</h2>
         <p>La chiave HERE resta solo in questo browser: non finisce nel backup e non viene inviata altrove.</p>
         <div class="due-colonne">
-          <label class="intera">Nome dell'azienda
+          <label>Nome dell'azienda
             <input name="nomeAzienda" placeholder="compare in alto nel menu">
+          </label>
+          <label>Il tuo nome
+            <input name="nomeUtente" placeholder="per il saluto: «Buongiorno, …»">
           </label>
           <label class="intera">Chiave API HERE
             <input name="apiKey" type="password" placeholder="incolla qui la tua API key">
@@ -1070,26 +1125,39 @@
   </dialog>
 
   <!-- Librerie esterne: SheetJS (leggere Excel) e Leaflet (mappe). Servono internet la prima volta. -->
+  <!-- Avviso "Salvato ✓" in basso, dopo ogni modifica (ui.js) -->
+  <div id="avviso-salvato" class="avviso-salvato" role="status" aria-live="polite" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Salvato</span>
+  </div>
+
+  <!-- Sul telefono: pulsante fisso per fotografare una bolla (apre subito la fotocamera) -->
+  <label class="fotografa-bolla bottone">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+    Fotografa bolla
+    <input type="file" id="input-fotografa-bolla" accept="image/*" capture="environment" hidden>
+  </label>
+
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 
   <!-- L'ordine conta: app.js definisce i dati, gli altri file li usano; ui.js per ultimo -->
-  <script src="app.js?v=2026-12-16"></script>
-  <script src="import-excel.js?v=2026-12-16"></script>
-  <script src="percorso.js?v=2026-12-16"></script>
-  <script src="tratte.js?v=2026-12-16"></script>
-  <script src="foto.js?v=2026-12-16"></script>
-  <script src="allegati.js?v=2026-12-16"></script>
-  <script src="lettura-bolla.js?v=2026-12-16"></script>
-  <script src="viaggi.js?v=2026-12-16"></script>
-  <script src="viaggi-riepilogo.js?v=2026-12-16"></script>
-  <script src="carte.js?v=2026-12-16"></script>
-  <script src="modulistica.js?v=2026-12-16"></script>
-  <script src="contatti.js?v=2026-12-16"></script>
-  <script src="ui.js?v=2026-12-16"></script>
+  <script src="app.js?v=2026-12-16b"></script>
+  <script src="import-excel.js?v=2026-12-16b"></script>
+  <script src="percorso.js?v=2026-12-16b"></script>
+  <script src="tratte.js?v=2026-12-16b"></script>
+  <script src="foto.js?v=2026-12-16b"></script>
+  <script src="allegati.js?v=2026-12-16b"></script>
+  <script src="lettura-bolla.js?v=2026-12-16b"></script>
+  <script src="viaggi.js?v=2026-12-16b"></script>
+  <script src="viaggi-riepilogo.js?v=2026-12-16b"></script>
+  <script src="carte.js?v=2026-12-16b"></script>
+  <script src="modulistica.js?v=2026-12-16b"></script>
+  <script src="contatti.js?v=2026-12-16b"></script>
+  <script src="ui.js?v=2026-12-16b"></script>
+  <script src="flotta-schede.js?v=2026-12-16b"></script>
 
   <!-- Database: la libreria ufficiale di Supabase, poi il nostro collegamento (per ultimo: usa tutto il resto) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="cloud.js?v=2026-12-16"></script>
+  <script src="cloud.js?v=2026-12-16b"></script>
 </body>
 </html>
