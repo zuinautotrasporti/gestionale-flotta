@@ -45,6 +45,9 @@ function haBolla(v) {
 }
 
 function passaIlFiltro(v) {
+  // Il menu dei mesi (viaggi-riepilogo.js): per ritrovare le bolle di un mese
+  const mese = document.getElementById('mese-viaggi')?.value;
+  if (mese && !(v.data || '').startsWith(mese)) return false;
   if (filtroViaggi === 'tutti') return true;
   if (filtroViaggi === 'da-fatturare') return daFatturare(v);
   if (filtroViaggi === 'da-controllare') return Boolean(v.daControllare);

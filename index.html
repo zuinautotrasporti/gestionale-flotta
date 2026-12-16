@@ -444,8 +444,20 @@
       <p class="nota suggerimento-trascina">Sul PC puoi anche trascinare qui le bolle (foto o PDF), anche tante insieme.</p>
       <p id="avanzamento-bolle" class="stato-lettura" hidden aria-live="polite"></p>
 
+      <!-- Tre viste della stessa pagina (viaggi-riepilogo.js) -->
+      <div class="viste" id="viste-viaggi" role="group" aria-label="Vista">
+        <button type="button" data-vista="elenco" aria-pressed="true">Elenco</button>
+        <button type="button" data-vista="fatturazione" aria-pressed="false">Fatturazione</button>
+        <button type="button" data-vista="statistiche" aria-pressed="false">Statistiche</button>
+      </div>
+
+      <div data-parte="elenco">
       <div id="riepilogo-viaggi" class="contatori"></div>
 
+      <div class="barra-filtri">
+        <select id="mese-viaggi" aria-label="Mese"></select>
+        <button type="button" class="secondario piccolo" id="btn-excel-elenco">Esporta Excel</button>
+      </div>
       <div class="filtri" id="filtri-viaggi" role="group" aria-label="Quali viaggi mostrare">
         <button data-filtro="tutti" aria-pressed="true">Tutti</button>
         <button data-filtro="Programmato" aria-pressed="false">Programmati</button>
@@ -476,6 +488,42 @@
       </div>
       <p class="nota">Importo = peso × prezzo €/t (oppure l'importo "a corpo", se lo scrivi). È senza IVA.
         Un viaggio consegnato e non ancora segnato come fatturato conta nel "Da fatturare". Tocca una riga per aprirla.</p>
+      </div>
+
+      <!-- FATTURAZIONE: quanto c'è da fatturare, per cliente -->
+      <div data-parte="fatturazione" hidden>
+        <div class="barra-filtri">
+          <select id="mese-fatturazione" aria-label="Periodo"></select>
+          <button type="button" class="secondario piccolo" id="btn-excel-fatturazione">Esporta Excel</button>
+        </div>
+        <p class="sintesi" id="sintesi-fatturazione"></p>
+        <div class="contenitore-tabella">
+          <table>
+            <thead><tr><th>Cliente</th><th>Viaggi</th><th>Tonnellate</th><th>Importo</th><th></th></tr></thead>
+            <tbody id="tabella-fatturazione"></tbody>
+          </table>
+        </div>
+        <p class="nota">Contano i viaggi «Consegnato» non ancora fatturati. «Segna fatturati» li toglie da qui;
+          l'Excel ha un foglio con i viaggi e uno con il riepilogo per cliente.</p>
+      </div>
+
+      <!-- STATISTICHE -->
+      <div data-parte="statistiche" hidden>
+        <div class="barra-filtri">
+          <select id="periodo-statistiche" aria-label="Periodo">
+            <option value="12">Ultimi 12 mesi</option>
+            <option value="6">Ultimi 6 mesi</option>
+            <option value="3">Ultimi 3 mesi</option>
+          </select>
+        </div>
+        <dl class="cifre numeri-statistiche" id="numeri-statistiche"></dl>
+        <div class="griglia-statistiche">
+          <section class="riquadro"><h2>Tonnellate per mese</h2><div id="grafico-tonnellate"></div></section>
+          <section class="riquadro"><h2>Importo per mese</h2><div id="grafico-importi"></div></section>
+          <section class="riquadro"><h2>Importo per cliente</h2><div id="grafico-clienti"></div></section>
+          <section class="riquadro"><h2>Viaggi per trattore</h2><div id="grafico-trattori"></div></section>
+        </div>
+      </div>
     </section>
 
     <!-- ===== CARTE CARBURANTE ===== -->
@@ -1034,6 +1082,7 @@
   <script src="allegati.js?v=2026-12-16"></script>
   <script src="lettura-bolla.js?v=2026-12-16"></script>
   <script src="viaggi.js?v=2026-12-16"></script>
+  <script src="viaggi-riepilogo.js?v=2026-12-16"></script>
   <script src="carte.js?v=2026-12-16"></script>
   <script src="modulistica.js?v=2026-12-16"></script>
   <script src="contatti.js?v=2026-12-16"></script>

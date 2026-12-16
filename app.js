@@ -393,6 +393,7 @@ function aggiornaTutto() {
   if (typeof disegnaCarte === 'function') disegnaCarte();
   if (typeof disegnaModulistica === 'function') disegnaModulistica();
   if (typeof disegnaViaggi === 'function') disegnaViaggi();
+  if (typeof disegnaRiepilogoViaggi === 'function') disegnaRiepilogoViaggi();
   // Lo stesso per ui.js: panoramica, etichette per il telefono, ordinamento e ricerca nelle tabelle
   if (typeof dopoDisegno === 'function') dopoDisegno();
 }

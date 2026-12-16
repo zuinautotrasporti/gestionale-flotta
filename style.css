@@ -913,3 +913,47 @@ label.spunta input { width: 18px; height: 18px; }
   .anteprima-bolla img { max-height: 260px; object-fit: contain; }
   .anteprima-bolla iframe { height: 320px; }
 }
+
+
+/* ======================================================================
+   10. FATTURAZIONE E STATISTICHE (lezione 12)
+   ====================================================================== */
+
+/* Le tre viste: un interruttore a segmenti */
+.viste { display: inline-flex; background: var(--grigio-tenue); border-radius: 10px; padding: 3px; gap: 2px; margin-bottom: 16px; }
+.viste button { background: none; border: none; color: var(--tenue); padding: 7px 16px; border-radius: 8px; }
+.viste button:hover { background: rgba(255, 255, 255, 0.6); color: var(--testo); }
+.viste button[aria-pressed="true"] { background: var(--carta); color: var(--testo); box-shadow: 0 1px 3px rgba(28, 39, 48, 0.12); }
+
+.barra-filtri { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.sintesi { font-size: 1.05rem; margin: 4px 0 14px; }
+.sintesi strong { font-family: var(--font-titoli); font-size: 1.5rem; }
+
+.numeri-statistiche { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); background: var(--carta); border: 1px solid var(--bordo); border-radius: var(--raggio); padding: 14px 18px; }
+.griglia-statistiche { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 16px; }
+.griglia-statistiche h2 { font-size: 1.05rem; margin-bottom: 10px; }
+
+/* Grafico a colonne (SVG) */
+.grafico { width: 100%; height: auto; display: block; overflow: visible; }
+.grafico .griglia { stroke: var(--grigio-tenue); stroke-width: 1; }
+.grafico .etichetta-asse { fill: var(--tenue); font-size: 13px; font-family: var(--font); }
+.grafico .colonna:hover path { opacity: 0.8; }
+.grafico .colonna:hover rect { fill: rgba(29, 78, 158, 0.06); }
+
+/* Barre orizzontali (HTML): nome, barra, valore */
+.barre-orizzontali { display: flex; flex-direction: column; gap: 8px; }
+.riga-barra { display: grid; grid-template-columns: minmax(80px, 30%) 1fr auto; gap: 10px; align-items: center; font-size: 0.9rem; }
+.nome-barra { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.traccia-barra { height: 14px; }
+.traccia-barra .barra { display: block; height: 100%; background: var(--blu); border-radius: 0 4px 4px 0; }
+.riga-barra:hover .barra { opacity: 0.8; }
+.valore-barra { font-variant-numeric: tabular-nums; color: var(--testo); white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .viste { display: flex; }
+  .viste button { flex: 1; padding: 8px 6px; }
+}
+
+/* Pulsante "Carica bolle": icona piccola accanto al testo */
+label.bottone { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+label.bottone svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
