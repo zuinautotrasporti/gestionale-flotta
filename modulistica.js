@@ -32,27 +32,47 @@ function disegnaModulistica() {
     .filter(a => !filtroCliente.value || (filtroCliente.value === '-' ? !a.cliente : a.cliente === filtroCliente.value))
     .sort((a, b) => (a.cliente || '￿').localeCompare(b.cliente || '￿') || a.titolo.localeCompare(b.titolo));
 
-  const corpo = document.getElementById('tabella-modulistica');
+  const contenitore = document.getElementById('griglia-modulistica');
   if (!tutti.length) {
-    corpo.innerHTML = `<tr><td colspan="5" class="vuoto">Nessun documento. Con «Carica documento» aggiungi
-      certificati di lavaggio, buoni di carico e tutto quello che ti serve ogni giorno.</td></tr>`;
+    contenitore.innerHTML = `<div class="riquadro">${vuotoHtml('Nessun documento',
+      'Con «Carica documento» aggiungi certificati di lavaggio, buoni di carico e tutto quello che ti serve ogni giorno.')}</div>`;
     return;
   }
 
-  // Le righe hanno data-id-allegato: i pulsanti Apri/Stampa/Scarica/✕ li gestisce allegati.js
-  corpo.innerHTML = visibili.map(a => `
-    <tr data-id-allegato="${a.id}">
-      <td><strong>${esc(a.titolo)}</strong><br><span class="tenue">${esc(a.nomeFile)}</span></td>
-      <td>${esc(a.categoria)}</td>
-      <td>${esc(a.cliente) || '—'}</td>
-      <td>${formattaData(a.caricato)}</td>
-      <td class="azioni">
-        <button type="button" class="secondario piccolo" data-azione-file="apri">Apri</button>
-        <button type="button" class="piccolo" data-azione-file="stampa">Stampa</button>
-        <button type="button" class="secondario piccolo" data-azione-file="scarica">Scarica</button>
-        <button type="button" class="secondario piccolo pericolo" data-azione-file="elimina" aria-label="Elimina">✕</button>
-      </td>
-    </tr>`).join('');
+  // La ricerca guarda titolo, nome del file, tipo e cliente
+  const testo = (document.querySelector('input.cerca[data-cerca="#vista-modulistica"]')?.value || '').trim().toLowerCase();
+  const trovati = visibili.filter(a => !testo || [a.titolo, a.nomeFile, a.categoria, a.cliente].join(' ').toLowerCase().includes(testo));
+  if (!trovati.length) {
+    contenitore.innerHTML = `<p class="tenue">Nessun documento corrisponde${testo ? ` a «${esc(testo)}»` : ''}.</p>`;
+    return;
+  }
+
+  // Un gruppo per cliente; ogni scheda ha data-id-allegato: i pulsanti li gestisce allegati.js
+  const gruppi = {};
+  for (const a of trovati) (gruppi[a.cliente || 'Senza cliente'] ??= []).push(a);
+  contenitore.innerHTML = Object.entries(gruppi).map(([cliente, elenco]) => `
+    <div class="titolo-sezione"><h2>${esc(cliente)} <span class="tenue">${elenco.length === 1 ? '1 documento' : elenco.length + ' documenti'}</span></h2></div>
+    <div class="griglia-documenti">${elenco.map(a => {
+      const pdf = /\.pdf$/i.test(a.nomeFile) || a.tipo === 'application/pdf';
+      return `
+      <article class="scheda-documento" data-id-allegato="${a.id}">
+        <button type="button" class="icona-documento ${pdf ? 'pdf' : 'immagine'}" data-azione-file="apri" aria-label="Apri ${esc(a.titolo)}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5"/></svg>
+          <span>${pdf ? 'PDF' : 'FOTO'}</span>
+        </button>
+        <div class="testo-documento">
+          <strong>${esc(a.titolo)}</strong>
+          <span class="pillola grigia">${esc(a.categoria)}</span>
+          <span class="tenue">${esc(a.nomeFile)} · ${formattaData(a.caricato)}</span>
+        </div>
+        <div class="azioni-documento">
+          <button type="button" class="secondario piccolo" data-azione-file="apri">Apri</button>
+          <button type="button" class="secondario piccolo" data-azione-file="stampa">Stampa</button>
+          <button type="button" class="secondario piccolo" data-azione-file="scarica">Scarica</button>
+          <button type="button" class="secondario piccolo pericolo" data-azione-file="elimina" aria-label="Elimina ${esc(a.titolo)}">✕</button>
+        </div>
+      </article>`;
+    }).join('')}</div>`).join('');
 }
 
 function apriModuloModulistica() {
@@ -95,4 +115,5 @@ document.getElementById('btn-nuovo-modulo').addEventListener('click', apriModulo
 filtroCliente.addEventListener('change', aggiornaTutto);
 document.addEventListener('allegati-cambiati', aggiornaTutto);
 
-disegnaModulistica();
+document.querySelector('input.cerca[data-cerca="#vista-modulistica"]').addEventListener('input', disegnaModulistica);
+// Il primo disegno lo fa pagine-schede.js: usa vuotoHtml di ui.js, che arriva dopo

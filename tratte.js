@@ -151,9 +151,9 @@ function disegnaTratte() {
     if (c.ricavo != null) { totali.ricavo += c.ricavo; totali.margine += c.margine; totali.conPrezzo++; }
   }
   document.getElementById('riepilogo-tratte').innerHTML = `
-    <div class="card ok"><strong>${ordinate.length}</strong>Tratte salvate</div>
-    <div class="card da-inserire"><strong>${formatoNumero(totali.km)}</strong>Km totali</div>
-    <div class="card in-scadenza"><strong>${formatoEuro.format(totali.ricavo)}</strong>Ricavo (${totali.conPrezzo} con prezzo)</div>
+    <div class="card neutro"><strong>${ordinate.length}</strong>Tratte salvate</div>
+    <div class="card neutro"><strong>${formatoNumero(totali.km)}</strong>Km totali</div>
+    <div class="card neutro"><strong>${formatoEuro.format(totali.ricavo)}</strong>Ricavo (${totali.conPrezzo} con prezzo)</div>
     <div class="card ${totali.margine >= 0 ? 'ok' : 'scaduta'}"><strong>${formatoEuro.format(totali.margine)}</strong>Margine</div>
   `;
 

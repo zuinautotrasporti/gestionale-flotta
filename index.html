@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <!-- "?v=data" dopo i nostri file: quando cambi l'app, cambia questa data in TUTTI i file qui sotto.
        Così il browser scarica per forza i file nuovi, invece di mischiare file nuovi e vecchi presi dalla cache. -->
-  <link rel="stylesheet" href="style.css?v=2026-12-16c">
+  <link rel="stylesheet" href="style.css?v=2026-12-16e">
 </head>
 <body>
 
@@ -401,13 +401,14 @@
       <div class="layout-percorso">
 
         <form id="form-percorso" class="pannello" autocomplete="off">
+          <h2 class="titolo-form-percorso">Dove vai?</h2>
           <!-- Il menu dei suggerimenti viene creato da percorso.js sotto ciascun campo -->
           <label class="campo-indirizzo">Partenza
             <input name="partenza" required placeholder="es. Brusnengo">
           </label>
           <!-- Qui percorso.js aggiunge le tappe "Passa da" -->
           <div id="tappe"></div>
-          <button type="button" id="btn-aggiungi-tappa" class="secondario piccolo">Aggiungi tappa</button>
+          <button type="button" id="btn-aggiungi-tappa" class="secondario piccolo">+ Passa da…</button>
 
           <label class="campo-indirizzo">Arrivo
             <input name="arrivo" required placeholder="es. Castel Bolognese">
@@ -465,10 +466,17 @@
         <h1>Tratte</h1>
         <div class="strumenti">
           <input type="search" class="cerca" data-cerca="#vista-tratte" placeholder="Cerca cliente, località, targa">
+          <div class="viste" id="viste-tratte" role="group" aria-label="Come vedere le tratte">
+            <button type="button" data-vista="schede" aria-pressed="true">Schede</button>
+            <button type="button" data-vista="tabella" aria-pressed="false">Tabella</button>
+          </div>
+          <button type="button" data-vai="percorso">+ Calcola una tratta</button>
         </div>
       </header>
       <div id="riepilogo-tratte" class="contatori"></div>
-      <div class="contenitore-tabella">
+      <!-- Vista a schede (pagine-schede.js) -->
+      <div id="griglia-tratte" class="griglia-tratte" data-parte-tratte="schede"></div>
+      <div class="contenitore-tabella" data-parte-tratte="tabella" hidden>
         <table>
           <thead>
             <tr>
@@ -619,23 +627,11 @@
         <div class="strumenti">
           <input type="search" class="cerca" data-cerca="#vista-modulistica" placeholder="Cerca documento o cliente">
           <select id="filtro-cliente-modulistica" aria-label="Filtra per cliente"></select>
-          <button id="btn-nuovo-modulo">Carica documento</button>
+          <button id="btn-nuovo-modulo">+ Carica documento</button>
         </div>
       </header>
-      <div class="contenitore-tabella">
-        <table>
-          <thead>
-            <tr>
-              <th>Documento</th>
-              <th>Tipo</th>
-              <th>Cliente</th>
-              <th>Caricato</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody id="tabella-modulistica"></tbody>
-        </table>
-      </div>
+      <!-- Una scheda per documento, divise per cliente (modulistica.js) -->
+      <div id="griglia-modulistica"></div>
     </section>
 
     <!-- ===== CONTATTI: il biglietto da visita ===== -->
@@ -1159,24 +1155,24 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 
   <!-- L'ordine conta: app.js definisce i dati, gli altri file li usano; ui.js per ultimo -->
-  <script src="app.js?v=2026-12-16c"></script>
-  <script src="import-excel.js?v=2026-12-16c"></script>
-  <script src="percorso.js?v=2026-12-16c"></script>
-  <script src="tratte.js?v=2026-12-16c"></script>
-  <script src="foto.js?v=2026-12-16c"></script>
-  <script src="allegati.js?v=2026-12-16c"></script>
-  <script src="lettura-bolla.js?v=2026-12-16c"></script>
-  <script src="viaggi.js?v=2026-12-16c"></script>
-  <script src="viaggi-riepilogo.js?v=2026-12-16c"></script>
-  <script src="carte.js?v=2026-12-16c"></script>
-  <script src="modulistica.js?v=2026-12-16c"></script>
-  <script src="contatti.js?v=2026-12-16c"></script>
-  <script src="ui.js?v=2026-12-16c"></script>
-  <script src="flotta-schede.js?v=2026-12-16c"></script>
-  <script src="pagine-schede.js?v=2026-12-16c"></script>
+  <script src="app.js?v=2026-12-16e"></script>
+  <script src="import-excel.js?v=2026-12-16e"></script>
+  <script src="percorso.js?v=2026-12-16e"></script>
+  <script src="tratte.js?v=2026-12-16e"></script>
+  <script src="foto.js?v=2026-12-16e"></script>
+  <script src="allegati.js?v=2026-12-16e"></script>
+  <script src="lettura-bolla.js?v=2026-12-16e"></script>
+  <script src="viaggi.js?v=2026-12-16e"></script>
+  <script src="viaggi-riepilogo.js?v=2026-12-16e"></script>
+  <script src="carte.js?v=2026-12-16e"></script>
+  <script src="modulistica.js?v=2026-12-16e"></script>
+  <script src="contatti.js?v=2026-12-16e"></script>
+  <script src="ui.js?v=2026-12-16e"></script>
+  <script src="flotta-schede.js?v=2026-12-16e"></script>
+  <script src="pagine-schede.js?v=2026-12-16e"></script>
 
   <!-- Database: la libreria ufficiale di Supabase, poi il nostro collegamento (per ultimo: usa tutto il resto) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="cloud.js?v=2026-12-16c"></script>
+  <script src="cloud.js?v=2026-12-16e"></script>
 </body>
 </html>

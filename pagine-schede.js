@@ -190,6 +190,93 @@ document.getElementById('griglia-autisti').addEventListener('click', evento => {
 
 
 /* ======================================================================
+   2b. TRATTE A SCHEDE
+   ====================================================================== */
+
+// Le quattro voci del costo netto, come nel foglio TRATTE (gasolio e pedaggio senza IVA)
+function vociCostoTratta(t) {
+  const iva = 1 + t.tariffe.iva / 100;
+  const c = costiTratta(t);
+  return [
+    { nome: 'Gasolio', classe: 'gasolio', valore: c.costoGasolio / iva },
+    { nome: 'Pedaggio', classe: 'pedaggio', valore: c.pedaggio / iva },
+    { nome: 'Autista', classe: 'autista', valore: t.ore * t.tariffe.costoAutistaOra },
+    { nome: 'Manutenzione', classe: 'manutenzione', valore: t.km * t.tariffe.manutenzioneKm },
+  ];
+}
+
+function schedaTrattaHtml(t) {
+  const c = costiTratta(t);
+  const voci = vociCostoTratta(t);
+  const totale = voci.reduce((x, v) => x + v.valore, 0) || 1;
+  const d = new Date(t.data + 'T12:00:00');
+  const mezzi = [t.trattore, t.rimorchio].filter(Boolean).map(tg => targaHtml(tg, idDaTarga(tg))).join(' ');
+  return `
+    <article class="scheda-tratta">
+      <div class="testa-tratta">
+        <span class="data-tratta">${d.getDate()} ${d.toLocaleDateString('it-IT', { month: 'short' }).replace('.', '')} ${d.getFullYear()}</span>
+        <strong class="cliente-tratta">${esc(t.cliente) || '<span class="tenue">Cliente da inserire</span>'}</strong>
+      </div>
+      <div class="percorso-tratta">
+        <span class="segno-partenza" aria-hidden="true"></span>
+        <span class="luogo">${esc(nomeBreve(t.partenza))}</span>
+        <span class="km-tratta">${formatoNumero(t.km)} km</span>
+        <span class="segno-arrivo" aria-hidden="true"></span>
+        <span class="luogo">${esc(nomeBreve(t.arrivo))}</span>
+      </div>
+      ${t.tappe?.length ? `<p class="tenue via-tratta">via ${esc(t.tappe.map(nomeBreve).join(', '))}</p>` : ''}
+      <div class="mezzi-tratta">${mezzi}<span class="tenue">${formatoNumero(t.carico, 1)} t · ${formatoNumero(t.ore, 1)} h · ${formatoNumero(t.litri)} l</span></div>
+      <div class="costi-tratta">
+        <div class="barra-costi" role="img" aria-label="Divisione del costo netto">
+          ${voci.map(v => `<span class="${v.classe}" style="width:${v.valore / totale * 100}%" title="${v.nome}: ${formatoEuro.format(v.valore)}"></span>`).join('')}
+        </div>
+        <ul class="legenda-costi">${voci.map(v => `<li><span class="quadratino ${v.classe}" aria-hidden="true"></span>${v.nome} <strong>${formatoEuro.format(v.valore)}</strong></li>`).join('')}</ul>
+        ${t.pedaggioReale != null ? `<p class="tenue nota-pedaggio">Pedaggio vero ${formatoEuro.format(t.pedaggioReale)} · stima HERE ${formatoEuro.format(t.pedaggioStimato)}</p>` : ''}
+      </div>
+      <dl class="numeri-tratta">
+        <div><dt>Costo netto</dt><dd>${formatoEuro.format(c.costoNetto)}</dd></div>
+        <div><dt>Ricavo</dt><dd>${c.ricavo == null ? '—' : formatoEuro.format(c.ricavo)}</dd></div>
+        <div><dt>Margine</dt><dd class="${classeMargine(c.margine)}">${c.margine == null ? 'senza prezzo' : formatoEuro.format(c.margine)}</dd></div>
+      </dl>
+      <div class="azioni-scheda-flotta">
+        <button class="secondario piccolo" data-azione="modifica" data-id="${t.id}">Modifica</button>
+        <button class="secondario piccolo pericolo" data-azione="elimina" data-id="${t.id}">Elimina</button>
+      </div>
+    </article>`;
+}
+
+function disegnaSchedeTratte() {
+  const griglia = document.getElementById('griglia-tratte');
+  if (!griglia) return;
+  if (!dati.tratte.length) {
+    griglia.innerHTML = `<div class="riquadro">${vuotoHtml('Nessuna tratta salvata',
+      'Calcola un percorso e premi «Salva tratta»: qui vedi costi, ricavo e margine di ogni viaggio.', 'Calcola un percorso', 'percorso')}</div>`;
+    return;
+  }
+  const testo = testoCercato('#vista-tratte');
+  const elenco = [...dati.tratte]
+    .filter(t => !testo || [t.cliente, t.partenza, t.arrivo, ...(t.tappe || []), t.trattore, t.rimorchio, t.note].join(' ').toLowerCase().includes(testo))
+    .sort((a, b) => b.data.localeCompare(a.data));
+  griglia.innerHTML = elenco.length ? elenco.map(schedaTrattaHtml).join('')
+    : `<p class="tenue">Nessuna tratta corrisponde a «${esc(testo)}».</p>`;
+}
+
+// Modifica / Elimina: gli stessi di tratte.js, che ascolta solo la tabella
+document.getElementById('griglia-tratte').addEventListener('click', evento => {
+  const pulsante = evento.target.closest('button[data-azione]');
+  if (!pulsante) return;
+  const tratta = dati.tratte.find(t => t.id === pulsante.dataset.id);
+  if (pulsante.dataset.azione === 'modifica') apriModificaTratta(tratta);
+  if (pulsante.dataset.azione === 'elimina' &&
+      confirm(`Eliminare la tratta ${nomeBreve(tratta.partenza)} → ${nomeBreve(tratta.arrivo)} del ${formattaData(tratta.data)}?`)) {
+    dati.tratte = dati.tratte.filter(t => t !== tratta);
+    salvaDati();
+    aggiornaTutto();
+  }
+});
+
+
+/* ======================================================================
    3. AVVIO
    ====================================================================== */
 
@@ -197,16 +284,21 @@ const vistaScadenze = preparaInterruttore('viste-scadenze', 'data-parte-scadenze
   'gestionale-flotta-vista-scadenze', 'tempo', () => disegnaLineaTempo());
 const vistaAutisti = preparaInterruttore('viste-autisti', 'data-parte-autisti',
   'gestionale-flotta-vista-autisti', 'schede', () => disegnaSchedeAutisti());
+const vistaTratte = preparaInterruttore('viste-tratte', 'data-parte-tratte',
+  'gestionale-flotta-vista-tratte', 'schede', () => disegnaSchedeTratte());
 
 // Chiamata da aggiornaTutto() (app.js) quando i dati cambiano
 function disegnaPagineSchede() {
   if (vistaScadenze() === 'tempo') disegnaLineaTempo();
   if (vistaAutisti() === 'schede') disegnaSchedeAutisti();
+  if (vistaTratte() === 'schede') disegnaSchedeTratte();
 }
 
 document.getElementById('filtro-stato').addEventListener('change', disegnaLineaTempo);
 document.querySelector('input.cerca[data-cerca="#vista-dashboard"]').addEventListener('input', disegnaLineaTempo);
 document.querySelector('input.cerca[data-cerca="#vista-autisti"]').addEventListener('input', disegnaSchedeAutisti);
+document.querySelector('input.cerca[data-cerca="#vista-tratte"]').addEventListener('input', disegnaSchedeTratte);
 
 disegnaPagineSchede();
 if (typeof disegnaCarte === 'function') disegnaCarte();
+if (typeof disegnaModulistica === 'function') disegnaModulistica();
