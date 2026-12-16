@@ -41,24 +41,67 @@ async function leggiFotoLocale(idMezzo) {
   return richiesta((await contenitoreFoto('readonly')).get(idMezzo));     // un Blob, oppure undefined
 }
 
+/* Quale foto ha ogni mezzo: nei dati del mezzo c'è "foto"
+     - un numero (l'ora in cui è stata messa) = ha una foto, quella versione
+     - false = la foto è stata tolta
+     - assente = mezzo di prima di questa regola: vale la copia che c'è
+   Il campo viaggia col database, quindi se togli o cambi la foto dal PC lo sa anche il telefono.
+   In questo browser ci segniamo quale versione abbiamo in copia (localStorage, poco spazio). */
+const CHIAVE_VERSIONI_FOTO = 'gestionale-flotta-foto-versioni';
+
+function versioniFotoLocali() {
+  try { return JSON.parse(localStorage.getItem(CHIAVE_VERSIONI_FOTO) || '{}'); } catch { return {}; }
+}
+function segnaVersioneLocale(idMezzo, versione) {
+  const versioni = versioniFotoLocali();
+  if (versione == null) delete versioni[idMezzo]; else versioni[idMezzo] = versione;
+  try { localStorage.setItem(CHIAVE_VERSIONI_FOTO, JSON.stringify(versioni)); } catch {}
+}
+
 async function leggiFoto(idMezzo) {
+  const mezzo = dati.mezzi.find(m => m.id === idMezzo);
+  const versione = mezzo?.foto;
+
+  // Tolta (anche da un altro dispositivo): via anche la copia in questo browser
+  if (versione === false) {
+    await richiesta((await contenitoreFoto('readwrite')).delete(idMezzo));
+    segnaVersioneLocale(idMezzo, null);
+    return undefined;
+  }
+
   const locale = await leggiFotoLocale(idMezzo);
-  if (locale) return locale;
-  // Non è in questo browser (es. caricata dal telefono): la prendiamo dal database e la teniamo
+  const aggiornata = versione == null || versioniFotoLocali()[idMezzo] === versione;
+  if (locale && aggiornata) return locale;
+
+  // Non c'è, o è una versione vecchia (es. cambiata dal telefono): la prendiamo dal database
   const remota = typeof cloudScaricaFile === 'function' ? await cloudScaricaFile(`foto/${idMezzo}`) : null;
-  if (remota) await richiesta((await contenitoreFoto('readwrite')).put(remota, idMezzo));
-  return remota || undefined;
+  if (remota) {
+    await richiesta((await contenitoreFoto('readwrite')).put(remota, idMezzo));
+    segnaVersioneLocale(idMezzo, versione);
+    return remota;
+  }
+  return locale || undefined;    // senza rete teniamo quella che abbiamo
 }
 
 async function salvaFoto(idMezzo, blob) {
   await richiesta((await contenitoreFoto('readwrite')).put(blob, idMezzo));
-  if (typeof cloudCaricaFile === 'function') cloudCaricaFile(`foto/${idMezzo}`, blob);   // senza aspettare
+  const mezzo = dati.mezzi.find(m => m.id === idMezzo);
+  if (mezzo) {
+    mezzo.foto = Date.now();
+    segnaVersioneLocale(idMezzo, mezzo.foto);
+    salvaDati();
+  }
+  if (typeof cloudCaricaFile === 'function') await cloudCaricaFile(`foto/${idMezzo}`, blob);
   document.dispatchEvent(new CustomEvent('foto-cambiata', { detail: idMezzo }));          // le schede della Flotta si aggiornano
 }
 
 async function eliminaFoto(idMezzo) {
   await richiesta((await contenitoreFoto('readwrite')).delete(idMezzo));
-  if (typeof cloudEliminaFile === 'function') cloudEliminaFile(`foto/${idMezzo}`);
+  segnaVersioneLocale(idMezzo, null);
+  const mezzo = dati.mezzi.find(m => m.id === idMezzo);
+  if (mezzo) { mezzo.foto = false; salvaDati(); }
+  // Aspettiamo che il database l'abbia davvero cancellata: prima la riscaricavamo subito e "tornava"
+  if (typeof cloudEliminaFile === 'function') await cloudEliminaFile(`foto/${idMezzo}`);
   document.dispatchEvent(new CustomEvent('foto-cambiata', { detail: idMezzo }));
 }
 

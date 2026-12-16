@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <!-- "?v=data" dopo i nostri file: quando cambi l'app, cambia questa data in TUTTI i file qui sotto.
        Così il browser scarica per forza i file nuovi, invece di mischiare file nuovi e vecchi presi dalla cache. -->
-  <link rel="stylesheet" href="style.css?v=2026-12-16b">
+  <link rel="stylesheet" href="style.css?v=2026-12-16c">
 </head>
 <body>
 
@@ -40,6 +40,7 @@
     <form id="form-accesso" class="pannello-accesso" autocomplete="on">
       <img class="logo-accesso" src="logo-completo.png" alt="ZUIN AUTOTRASPORTI SRL" onerror="this.hidden = true">
       <h1 class="nome-accesso">ZUIN AUTOTRASPORTI SRL</h1>
+      <p class="titolo-accesso">Gestionale flotta</p>
       <p class="tenue solo-attesa">Collegamento al database…</p>
 
       <div class="solo-login">
@@ -47,7 +48,10 @@
           <input name="email" type="email" autocomplete="username" required>
         </label>
         <label>Password
-          <input name="password" type="password" autocomplete="current-password" required>
+          <span class="campo-password">
+            <input name="password" type="password" autocomplete="current-password" required>
+            <button type="button" class="link" id="btn-mostra-password" aria-pressed="false">Mostra</button>
+          </span>
         </label>
         <button type="submit">Entra</button>
         <button type="button" class="link" id="btn-password-dimenticata">Password dimenticata?</button>
@@ -63,6 +67,7 @@
 
       <p id="esito-accesso" class="errore-testo" role="alert"></p>
     </form>
+    <p class="piede-accesso">Accesso riservato · i dati sono salvati sul database dell'azienda</p>
   </div>
 
   <!-- Il logo è il file "logo.png" nella cartella dell'app: se manca, l'immagine si nasconde da sola -->
@@ -226,12 +231,19 @@
             <option value="urgenti">Da sistemare</option>
             <option value="tutte">Tutte</option>
           </select>
+          <div class="viste" id="viste-scadenze" role="group" aria-label="Come vedere le scadenze">
+            <button type="button" data-vista="tempo" aria-pressed="true">Linea del tempo</button>
+            <button type="button" data-vista="tabella" aria-pressed="false">Tabella</button>
+          </div>
         </div>
       </header>
 
       <div id="riepilogo" class="contatori"></div>
 
-      <div class="contenitore-tabella">
+      <!-- Linea del tempo (pagine-schede.js) -->
+      <div id="linea-tempo" class="linea-tempo" data-parte-scadenze="tempo"></div>
+
+      <div class="contenitore-tabella" data-parte-scadenze="tabella" hidden>
         <table>
           <thead>
             <tr>
@@ -352,11 +364,17 @@
       <header class="testata testata-riga">
         <h1>Autisti</h1>
         <div class="strumenti">
-          <input type="search" class="cerca" data-cerca="#vista-autisti" placeholder="Cerca nome o targa">
-          <button id="btn-nuovo-autista">Aggiungi autista</button>
+          <input type="search" class="cerca" data-cerca="#vista-autisti" placeholder="Cerca nome, telefono o targa">
+          <div class="viste" id="viste-autisti" role="group" aria-label="Come vedere gli autisti">
+            <button type="button" data-vista="schede" aria-pressed="true">Schede</button>
+            <button type="button" data-vista="tabella" aria-pressed="false">Tabella</button>
+          </div>
+          <button id="btn-nuovo-autista">+ Aggiungi autista</button>
         </div>
       </header>
-      <div class="contenitore-tabella">
+      <!-- Vista a schede (pagine-schede.js) -->
+      <div id="griglia-autisti" class="griglia-schede-flotta" data-parte-autisti="schede"></div>
+      <div class="contenitore-tabella" data-parte-autisti="tabella" hidden>
         <table>
           <thead>
             <tr>
@@ -1141,23 +1159,24 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 
   <!-- L'ordine conta: app.js definisce i dati, gli altri file li usano; ui.js per ultimo -->
-  <script src="app.js?v=2026-12-16b"></script>
-  <script src="import-excel.js?v=2026-12-16b"></script>
-  <script src="percorso.js?v=2026-12-16b"></script>
-  <script src="tratte.js?v=2026-12-16b"></script>
-  <script src="foto.js?v=2026-12-16b"></script>
-  <script src="allegati.js?v=2026-12-16b"></script>
-  <script src="lettura-bolla.js?v=2026-12-16b"></script>
-  <script src="viaggi.js?v=2026-12-16b"></script>
-  <script src="viaggi-riepilogo.js?v=2026-12-16b"></script>
-  <script src="carte.js?v=2026-12-16b"></script>
-  <script src="modulistica.js?v=2026-12-16b"></script>
-  <script src="contatti.js?v=2026-12-16b"></script>
-  <script src="ui.js?v=2026-12-16b"></script>
-  <script src="flotta-schede.js?v=2026-12-16b"></script>
+  <script src="app.js?v=2026-12-16c"></script>
+  <script src="import-excel.js?v=2026-12-16c"></script>
+  <script src="percorso.js?v=2026-12-16c"></script>
+  <script src="tratte.js?v=2026-12-16c"></script>
+  <script src="foto.js?v=2026-12-16c"></script>
+  <script src="allegati.js?v=2026-12-16c"></script>
+  <script src="lettura-bolla.js?v=2026-12-16c"></script>
+  <script src="viaggi.js?v=2026-12-16c"></script>
+  <script src="viaggi-riepilogo.js?v=2026-12-16c"></script>
+  <script src="carte.js?v=2026-12-16c"></script>
+  <script src="modulistica.js?v=2026-12-16c"></script>
+  <script src="contatti.js?v=2026-12-16c"></script>
+  <script src="ui.js?v=2026-12-16c"></script>
+  <script src="flotta-schede.js?v=2026-12-16c"></script>
+  <script src="pagine-schede.js?v=2026-12-16c"></script>
 
   <!-- Database: la libreria ufficiale di Supabase, poi il nostro collegamento (per ultimo: usa tutto il resto) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="cloud.js?v=2026-12-16b"></script>
+  <script src="cloud.js?v=2026-12-16c"></script>
 </body>
 </html>

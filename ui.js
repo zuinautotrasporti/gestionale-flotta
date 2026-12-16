@@ -360,6 +360,15 @@ document.querySelector('#vista-panoramica .scegli-bolle').addEventListener('chan
 });
 
 
+// Accesso: "Mostra" fa vedere la password mentre la scrivi (utile sul telefono)
+document.getElementById('btn-mostra-password').addEventListener('click', evento => {
+  const campo = document.querySelector('#form-accesso [name=password]');
+  const visibile = campo.type === 'password';
+  campo.type = visibile ? 'text' : 'password';
+  evento.currentTarget.textContent = visibile ? 'Nascondi' : 'Mostra';
+  evento.currentTarget.setAttribute('aria-pressed', String(visibile));
+});
+
 /* --- "Salvato ✓": compare in basso dopo ogni modifica e sparisce da solo ---
    Se salvi tante cose di fila (es. 10 bolle), compare una volta sola, alla fine. */
 let attesaSalvato = null, chiusuraSalvato = null;

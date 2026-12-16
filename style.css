@@ -1163,3 +1163,127 @@ td.vuoto {
 
   .avviso-salvato { left: 16px; right: 16px; justify-content: center; bottom: calc(var(--barra-basso) + 86px + env(safe-area-inset-bottom)); }
 }
+
+
+/* ======================================================================
+   12. SCADENZE A LINEA DEL TEMPO, AUTISTI, CARTE, ACCESSO (lezione 14)
+   ====================================================================== */
+
+/* --- Contatori in cima a Scadenze: stesso stile dei riquadri "Da fare" --- */
+.card { border-top-width: 1px; border-radius: var(--raggio); padding: 14px 18px; }
+.card strong { font-size: 2rem; font-weight: 700; line-height: 1.1; }
+.card.scaduta { border-color: #F1C4C4; color: #A32020; }
+.card.in-scadenza { border-color: #F0DDA6; color: var(--giallo-testo); }
+.card.ok { color: #1F5E23; }
+
+/* --- Linea del tempo --- */
+.periodo { margin-bottom: 26px; }
+.titolo-periodo { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.conta-periodo { background: var(--grigio-tenue); color: var(--tenue); font-family: var(--font); font-size: 0.8rem; font-weight: 600; border-radius: 999px; padding: 1px 9px; }
+.linea { list-style: none; margin: 0; padding: 6px 0; background: var(--carta); border: 1px solid var(--bordo); border-radius: var(--raggio); }
+.tappa {
+  position: relative;
+  display: grid; grid-template-columns: 58px 22px minmax(0, 1fr) auto; align-items: center; gap: 0 12px;
+  padding: 10px 20px 10px 14px;
+}
+.tappa + .tappa { border-top: 1px solid var(--grigio-tenue); }
+/* Il filo verticale che unisce le tappe passa dietro ai pallini */
+.tappa::before { content: ''; position: absolute; left: calc(14px + 58px + 12px + 10px); top: 0; bottom: 0; width: 2px; background: var(--grigio-tenue); }
+.tappa:first-child::before { top: 50%; }
+.tappa:last-child::before { bottom: 50%; }
+.tappa:only-child::before { display: none; }
+.data-tappa { display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+.data-tappa strong { font-family: var(--font-titoli); font-size: 1.55rem; font-weight: 700; }
+.data-tappa span { font-size: 0.78rem; color: var(--tenue); text-transform: uppercase; letter-spacing: 0.04em; }
+.punto { position: relative; z-index: 1; width: 14px; height: 14px; border-radius: 50%; background: var(--carta); border: 3px solid #9AA8B4; justify-self: center; }
+.tappa.scaduta .punto { border-color: var(--rosso); background: var(--rosso); }
+.tappa.in-scadenza .punto { border-color: var(--giallo); }
+.tappa.ok .punto { border-color: var(--verde); }
+.corpo-tappa { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.riferimento-tappa { flex: none; }
+.testo-tappa { display: flex; flex-direction: column; min-width: 0; }
+.testo-tappa strong { font-weight: 600; }
+.riferimento-tappa .nome-autista { font-size: 1rem; }
+
+/* --- Autisti a schede --- */
+.scheda-autista { background: var(--carta); border: 1px solid var(--bordo); border-radius: var(--raggio); padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.scheda-autista.con-scaduti { border-color: #F1C4C4; }
+.scheda-autista.spenta { opacity: 0.72; }
+.testa-autista { display: flex; align-items: center; gap: 14px; }
+.cerchio-iniziali.grande { width: 52px; height: 52px; font-size: 1.1rem; }
+.nome-e-stato { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.nome-e-stato .nome-autista { font-size: 1.2rem; text-align: left; white-space: normal; }
+.contatti-autista { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 14px; }
+.telefono-autista { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--blu); text-decoration: none; }
+.telefono-autista:hover { text-decoration: underline; }
+.telefono-autista svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.mezzo-autista { display: flex; gap: 6px; flex-wrap: wrap; }
+.documenti-autista { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--grigio-tenue); }
+.documenti-autista li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--grigio-tenue); }
+.nome-doc { font-weight: 500; }
+.data-doc { color: var(--tenue); font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.carte-autista { margin: 0; }
+.scheda-aggiungi.bassa { min-height: 220px; }
+
+/* --- Carte carburante disegnate come carte vere --- */
+.griglia-carte { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; margin-bottom: 30px; }
+.carta-carburante { display: flex; flex-direction: column; gap: 10px; }
+.faccia-carta {
+  position: relative; aspect-ratio: 1.586; border-radius: 16px; padding: 18px 20px;
+  background: var(--colore-carta); color: #fff; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: space-between;
+  box-shadow: 0 6px 18px rgba(28, 39, 48, 0.18);
+}
+/* Un riflesso leggero in alto a destra, come sulla plastica */
+.faccia-carta::after { content: ''; position: absolute; right: -30%; top: -60%; width: 90%; height: 120%; border-radius: 50%; background: rgba(255, 255, 255, 0.07); pointer-events: none; }
+.riga-alta-carta { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.fornitore-carta { font-family: var(--font-titoli); font-size: 1.6rem; font-weight: 700; letter-spacing: 0.03em; line-height: 1; }
+.stato-sulla-carta { background: rgba(255, 255, 255, 0.92); color: var(--testo); border-radius: 999px; padding: 2px 10px; font-size: 0.8rem; font-weight: 600; }
+.chip-carta { width: 42px; height: 32px; border-radius: 6px; background: #D9C27A; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18); }
+.numero-carta.grande { font-size: 1.25rem; letter-spacing: 0.12em; font-weight: 500; }
+.riga-bassa-carta { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+.riga-bassa-carta > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.riga-bassa-carta small { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.75; }
+.nome-sulla-carta { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tenue-carta { opacity: 0.75; font-weight: 500; }
+.scade-carta { align-items: flex-end; font-variant-numeric: tabular-nums; font-weight: 600; }
+.carta-carburante.spenta .faccia-carta { filter: grayscale(0.85); opacity: 0.7; }
+.sotto-carta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 32px; }
+.nota-carta { overflow-wrap: anywhere; }
+
+/* --- Accesso: fondo blu con la riga della strada in basso --- */
+.accesso { flex-direction: column; gap: 18px; overflow: hidden; }
+.accesso::before {   /* l'asfalto */
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: #163D6B;
+}
+.accesso::after {    /* la linea tratteggiata di mezzeria */
+  content: ''; position: absolute; left: 0; right: 0; bottom: 57px; height: 6px;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.5) 0 70px, transparent 70px 130px);
+}
+.pannello-accesso {
+  position: relative; z-index: 1; width: min(400px, 100%); padding: 32px 30px 26px;
+  border-radius: 16px; border-top: 5px solid #F2B705; box-shadow: 0 20px 50px rgba(8, 24, 48, 0.35);
+}
+.logo-accesso { max-width: 280px; }
+.titolo-accesso { margin: -6px 0 6px; text-align: center; font-family: var(--font-titoli); font-size: 1.15rem; font-weight: 600; color: var(--tenue); letter-spacing: 0.04em; text-transform: uppercase; }
+.pannello-accesso input { padding: 11px 12px; }
+.campo-password { position: relative; display: flex; }
+.campo-password input { flex: 1; padding-right: 92px; }
+.campo-password button.link { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 0.88rem; }
+.pannello-accesso button[type="submit"] { padding: 13px; font-size: 1.02rem; }
+.piede-accesso { position: relative; z-index: 1; margin: 0; color: #C9D7EA; font-size: 0.85rem; text-align: center; }
+
+@media (max-width: 760px) {
+  .tappa { grid-template-columns: 46px 18px minmax(0, 1fr); padding: 10px 14px 10px 8px; row-gap: 6px; }
+  .tappa::before { left: calc(8px + 46px + 12px + 8px); }
+  .tappa > .pillola { grid-column: 3; justify-self: start; }
+  .corpo-tappa { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .data-tappa strong { font-size: 1.3rem; }
+  .griglia-carte { grid-template-columns: minmax(0, 1fr); }
+  #viste-scadenze, #viste-autisti { flex: 1 1 auto; }
+  .accesso { justify-content: flex-start; padding-top: 10vh; }
+}
+/* Il pannello sta sopra la strada, non ci si appoggia */
+.accesso { padding-bottom: 140px; }
+@media (max-width: 760px) { .accesso { padding-bottom: 140px; } }
+.card.ok, .card.da-inserire { border-color: var(--bordo); }

@@ -146,14 +146,16 @@ async function caricaFotoSchede() {
   if (typeof leggiFoto !== 'function') return;
   for (const riquadro of document.querySelectorAll('#griglia-schede-flotta [data-foto]')) {
     const id = riquadro.dataset.foto;
-    if (!fotoSchede.has(id)) {
-      fotoSchede.set(id, null);
+    // La chiave comprende la versione: se la foto cambia su un altro dispositivo, la rileggiamo
+    const chiave = `${id}|${dati.mezzi.find(m => m.id === id)?.foto}`;
+    if (!fotoSchede.has(chiave)) {
+      fotoSchede.set(chiave, null);
       try {
         const blob = await leggiFoto(id);
-        if (blob) fotoSchede.set(id, URL.createObjectURL(blob));
+        if (blob) fotoSchede.set(chiave, URL.createObjectURL(blob));
       } catch (errore) { console.error(errore); }
     }
-    const indirizzo = fotoSchede.get(id);
+    const indirizzo = fotoSchede.get(chiave);
     if (indirizzo && riquadro.isConnected) {
       riquadro.classList.add('con-foto');
       riquadro.innerHTML = `<img src="${indirizzo}" alt="" loading="lazy">`;
@@ -163,9 +165,11 @@ async function caricaFotoSchede() {
 
 // foto.js avvisa quando una foto cambia o viene tolta: la rileggiamo
 document.addEventListener('foto-cambiata', evento => {
-  const vecchia = fotoSchede.get(evento.detail);
-  if (vecchia) URL.revokeObjectURL(vecchia);
-  fotoSchede.delete(evento.detail);
+  for (const [chiave, indirizzo] of fotoSchede) {
+    if (!chiave.startsWith(evento.detail + '|')) continue;
+    if (indirizzo) URL.revokeObjectURL(indirizzo);
+    fotoSchede.delete(chiave);
+  }
   disegnaSchedeFlotta();
 });
 
