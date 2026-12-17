@@ -111,7 +111,9 @@ function schedaAutistaHtml(a) {
   const spento = STATI_ESCLUSI.includes(a.stato);
   const targhe = dati.mezzi.filter(m => m.autista === a.nome).map(m => targaHtml(m.targa, m.id)).join(' ');
   const carte = (dati.carte || []).filter(c => c.assegnata === `autista:${a.id}`).map(c => esc(c.fornitore)).join(', ');
-  const documenti = DOCUMENTI.autista.map(doc => {
+  // Le facoltative (carta d'identità, ADR…) compaiono solo se hanno una data
+  const daMostrare = DOCUMENTI.autista.filter(doc => !doc.facoltativo || a.scadenze[doc.chiave]);
+  const documenti = daMostrare.map(doc => {
     const data = a.scadenze[doc.chiave];
     let pillola;
     if (!data) pillola = '<span class="pillola grigia">da inserire</span>';
@@ -123,7 +125,7 @@ function schedaAutistaHtml(a) {
     }
     return `<li><span class="nome-doc">${doc.nome}</span><span class="data-doc">${data ? formattaData(data) : '—'}</span>${pillola}</li>`;
   }).join('');
-  const peggiore = Math.min(3, ...DOCUMENTI.autista.map(doc => {
+  const peggiore = Math.min(3, ...daMostrare.map(doc => {
     const data = a.scadenze[doc.chiave];
     return data ? URGENZA[statoScadenza(giorniMancanti(data), doc.preavviso)] : 2;
   }));

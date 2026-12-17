@@ -33,7 +33,7 @@ const NOME_TIPO_SCHEDA = { trattore: 'Trattore', rimorchio: 'Semirimorchio', aut
 function documentiDelMezzo(m) {
   return DOCUMENTI[m.tipo].flatMap(doc => {
     const data = m.scadenze[doc.chiave];
-    const nome = doc.nome.replace(' (taratura)', '').replace('Cronotachigrafo', 'Tachigrafo');
+    const nome = doc.breve || doc.nome;
     if (!data) return doc.facoltativo ? [] : [{ nome, stato: 'da-inserire', giorni: null }];
     const giorni = giorniMancanti(data);
     return [{ nome, stato: statoScadenza(giorni, doc.preavviso), giorni }];

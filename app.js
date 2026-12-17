@@ -28,27 +28,43 @@
 //   nome       → nome mostrato a schermo
 //   preavviso  → quanti giorni prima diventa arancione (gli stessi del tuo foglio LISTE)
 //   facoltativo→ se manca la data non viene segnalato come "Da inserire"
+// "facoltativo": il campo sta in "Altre scadenze" nel modulo e, se è vuoto, non viene segnalato.
+// "breve": il nome corto per le etichette colorate delle schede.
 const DOCUMENTI = {
   trattore: [
     { chiave: 'revisione',       nome: 'Revisione',                  preavviso: 60 },
     { chiave: 'bollo',           nome: 'Bollo',                      preavviso: 30 },
     { chiave: 'assicurazione',   nome: 'Assicurazione',              preavviso: 45 },
-    { chiave: 'cronotachigrafo', nome: 'Cronotachigrafo (taratura)', preavviso: 30, facoltativo: true },
+    // Il controllo del cronotachigrafo ogni 2 anni (la chiave resta "cronotachigrafo" per i dati già salvati)
+    { chiave: 'cronotachigrafo', nome: 'Revisione cronotachigrafo',  preavviso: 45, breve: 'Tachigrafo' },
+    { chiave: 'estintore',       nome: 'Revisione estintore',        preavviso: 30, breve: 'Estintore', facoltativo: true },
+    { chiave: 'tagliando',       nome: 'Tagliando / manutenzione',   preavviso: 30, breve: 'Tagliando', facoltativo: true },
+    { chiave: 'contratto',       nome: 'Fine leasing o noleggio',    preavviso: 120, breve: 'Leasing', facoltativo: true },
   ],
-  // Auto aziendali: stessi documenti del trattore, senza cronotachigrafo
+  // Auto aziendali: niente cronotachigrafo
   auto: [
     { chiave: 'revisione',       nome: 'Revisione',                  preavviso: 60 },
     { chiave: 'bollo',           nome: 'Bollo',                      preavviso: 30 },
     { chiave: 'assicurazione',   nome: 'Assicurazione',              preavviso: 45 },
+    { chiave: 'tagliando',       nome: 'Tagliando',                  preavviso: 30, facoltativo: true },
+    { chiave: 'contratto',       nome: 'Fine leasing o noleggio',    preavviso: 120, breve: 'Leasing', facoltativo: true },
   ],
   rimorchio: [
     { chiave: 'revisione',       nome: 'Revisione',                  preavviso: 60 },
     { chiave: 'assicurazione',   nome: 'Assicurazione',              preavviso: 45 },
+    { chiave: 'bollo',           nome: 'Bollo',                      preavviso: 30, facoltativo: true },
+    // Le cisterne per pulverulenti scaricano con l'aria compressa: sono recipienti a pressione con verifiche periodiche
+    { chiave: 'verificaCisterna', nome: 'Verifica cisterna (pressione)', preavviso: 60, breve: 'Verifica cisterna', facoltativo: true },
+    { chiave: 'contratto',       nome: 'Fine leasing o noleggio',    preavviso: 120, breve: 'Leasing', facoltativo: true },
   ],
   autista: [
     { chiave: 'patente',         nome: 'Patente',                    preavviso: 60 },
     { chiave: 'cqc',             nome: 'CQC',                        preavviso: 60 },
     { chiave: 'cartaTachigrafica', nome: 'Carta tachigrafica',       preavviso: 60 },
+    { chiave: 'visitaMedica',    nome: 'Visita medica',              preavviso: 30 },
+    { chiave: 'cartaIdentita',   nome: "Carta d'identità",           preavviso: 60, facoltativo: true },
+    { chiave: 'adr',             nome: 'Patentino ADR',              preavviso: 90, breve: 'ADR', facoltativo: true },
+    { chiave: 'formazione',      nome: 'Formazione sicurezza',       preavviso: 60, breve: 'Formazione', facoltativo: true },
   ],
 };
 
@@ -358,7 +374,7 @@ function disegnaAutisti() {
   const corpo = document.getElementById('tabella-autisti');
 
   if (dati.autisti.length === 0) {
-    corpo.innerHTML = `<tr><td colspan="8" class="vuoto">
+    corpo.innerHTML = `<tr><td colspan="9" class="vuoto">
       Ancora nessun autista. Premi "+ Aggiungi autista" oppure importa il file Excel dalla scheda "Dati".</td></tr>`;
     return;
   }
@@ -375,6 +391,7 @@ function disegnaAutisti() {
         <td>${formattaData(a.scadenze.patente)}</td>
         <td>${formattaData(a.scadenze.cqc)}</td>
         <td>${formattaData(a.scadenze.cartaTachigrafica)}</td>
+        <td>${formattaData(a.scadenze.visitaMedica)}</td>
         <td>${targhe || '—'}</td>
         <td>${badgeStato(a.stato)}</td>
         <td class="azioni">
@@ -409,13 +426,24 @@ function aggiornaTutto() {
 // I campi data dei moduli vengono creati partendo da DOCUMENTI:
 // se aggiungi un documento lassù, il campo compare da solo nel modulo.
 function creaCampiScadenze(fieldset, tipo, valori) {
-  fieldset.querySelectorAll('label').forEach(l => l.remove());   // toglie i campi vecchi
-  for (const doc of DOCUMENTI[tipo]) {
+  fieldset.querySelectorAll('label, details').forEach(el => el.remove());   // toglie i campi vecchi
+  const campo = doc => {
     const label = document.createElement('label');
     label.innerHTML = `${doc.nome}<input type="date" name="scad-${doc.chiave}">`;
     label.querySelector('input').value = valori[doc.chiave] || '';
-    fieldset.append(label);
-  }
+    return label;
+  };
+  for (const doc of DOCUMENTI[tipo].filter(d => !d.facoltativo)) fieldset.append(campo(doc));
+
+  // Le scadenze che non tutti hanno: in un riquadro che si apre, già aperto se ce n'è una compilata
+  const facoltativi = DOCUMENTI[tipo].filter(d => d.facoltativo);
+  if (!facoltativi.length) return;
+  const altre = document.createElement('details');
+  altre.className = 'altre-scadenze intera-fieldset';
+  altre.open = facoltativi.some(d => valori[d.chiave]);
+  altre.innerHTML = '<summary>Altre scadenze <span class="tenue">(compila solo quelle che ti servono)</span></summary><div class="griglia-altre-scadenze"></div>';
+  facoltativi.forEach(doc => altre.lastElementChild.append(campo(doc)));
+  fieldset.append(altre);
 }
 
 // Legge i campi data di un modulo e li restituisce come { revisione: '2027-01-31', ... }
